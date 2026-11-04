@@ -23,13 +23,13 @@ export default function Footer() {
               </span>
             </div>
             <p className="text-sm text-neutral-500 max-w-md leading-relaxed">
-              Empowering indigenous Himalayan hosts and conscious explorers with verified offbeat routes, deep multi-day expeditions, and authentic community connections.
+              Empowering indigenous local hosts and conscious explorers with verified offbeat routes, deep multi-day experiences, and authentic community connections.
             </p>
           </div>
 
-          {/* Real 4 Best Famous Expeditions */}
+          {/* Real 4 Best Famous Experiences */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">Famous Expeditions</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">Famous Experiences</h4>
             <ul className="space-y-2 text-sm text-neutral-600">
               <li><Link to="/explore?state=Ladakh" className="hover:text-traveller-mint transition-colors">Chadar Frozen River Trek</Link></li>
               <li><Link to="/explore?state=Uttarakhand" className="hover:text-traveller-mint transition-colors">Valley of Flowers & Hemkund</Link></li>
@@ -60,9 +60,9 @@ export default function Footer() {
 
         {/* Bottom copyright */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
-          <p>© {new Date().getFullYear()} The Locals. Himalayan Discovery & Guides Network. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} The Locals. Local Discovery & Hosts Network. All rights reserved.</p>
           <div className="flex gap-4">
-            <span>Verified Local Guides</span>
+            <span>Verified Local Hosts</span>
             <span>•</span>
             <span>Razorpay Secure</span>
             <span>•</span>

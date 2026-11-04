@@ -32,13 +32,13 @@ const CATEGORIES = [
   'Offbeat',
   'Heritage',
   'Camping',
-  'Expedition',
+  'Adventure',
   'Wildlife & Nature',
   'Culinary',
   'Wellness'
 ];
 
-const POPULAR_STATES = [
+const POPULAR_DESTINATIONS = [
   'All',
   'Uttarakhand',
   'Himachal Pradesh',
@@ -47,99 +47,13 @@ const POPULAR_STATES = [
   'Sikkim',
   'Arunachal Pradesh',
   'Meghalaya',
-  'Assam',
-  'Nagaland',
-  'Kerala',
-  'Karnataka',
-  'Goa',
-  'Maharashtra',
-  'Rajasthan',
-  'Nepal',
-  'Bhutan'
-];
-
-const POPULAR_DESTINATIONS = [
-  'All',
-  'Ladakh & Zanskar',
+  'Wayanad',
+  'Munnar',
   'Spiti Valley',
-  'Parvati & Tirthan Valley',
-  'Kashmir Valley',
-  'Garhwal (Kedarkantha, Har Ki Dun)',
-  'Kumaon (Pindari, Munsiyari)',
-  'Dzukou Valley (Nagaland)',
-  'Ziro Valley (Arunachal)',
-  'Meghalaya Living Roots & Cherrapunji',
-  'Sikkim & Dzongri',
-  'Wayanad & Western Ghats',
-  'Munnar & Idukki (Kerala)',
-  'Sahyadris (Maharashtra)',
-  'Jaisalmer & Thar Desert'
+  'Goa',
+  'Rajasthan',
+  'Maharashtra'
 ];
-
-// Zonal classification helper
-function getExpeditionZone(exp) {
-  const state = (exp.state || '').toLowerCase();
-  const country = (exp.country || '').toLowerCase();
-  const location = (exp.location || '').toLowerCase();
-  const city = (exp.city || '').toLowerCase();
-  const text = `${state} ${country} ${location} ${city}`;
-
-  // Northeast
-  if (
-    text.includes('assam') ||
-    text.includes('meghalaya') ||
-    text.includes('arunachal') ||
-    text.includes('sikkim') ||
-    text.includes('nagaland') ||
-    text.includes('manipur') ||
-    text.includes('mizoram') ||
-    text.includes('tripura') ||
-    text.includes('dzukou') ||
-    text.includes('ziro') ||
-    text.includes('kaziranga') ||
-    text.includes('cherrapunji') ||
-    text.includes('shillong') ||
-    text.includes('tawang') ||
-    text.includes('nepal') ||
-    text.includes('bhutan')
-  ) {
-    return 'northeast';
-  }
-
-  // South
-  if (
-    text.includes('kerala') ||
-    text.includes('tamil') ||
-    text.includes('karnataka') ||
-    text.includes('goa') ||
-    text.includes('andhra') ||
-    text.includes('telangana') ||
-    text.includes('wayanad') ||
-    text.includes('munnar') ||
-    text.includes('coorg') ||
-    text.includes('ooty') ||
-    text.includes('kodaikanal') ||
-    text.includes('western ghats')
-  ) {
-    return 'south';
-  }
-
-  // West
-  if (
-    text.includes('maharashtra') ||
-    text.includes('gujarat') ||
-    text.includes('mumbai') ||
-    text.includes('pune') ||
-    text.includes('sahyadri') ||
-    text.includes('kutch') ||
-    text.includes('daman')
-  ) {
-    return 'west';
-  }
-
-  // North (default for Northern & Himalayan regions)
-  return 'north';
-}
 
 export default function ExploreHomePage() {
   const [searchParams] = useSearchParams();
@@ -194,7 +108,10 @@ export default function ExploreHomePage() {
 
     const matchesCategory = 
       selectedCategory === 'All' || 
-      (exp.category && exp.category.toLowerCase().includes(selectedCategory.toLowerCase()));
+      (exp.category && (
+        exp.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
+        (selectedCategory === 'Adventure' && exp.category.toLowerCase().includes('expedition'))
+      ));
 
     const matchesState = 
       selectedState === 'All' || 
@@ -203,49 +120,16 @@ export default function ExploreHomePage() {
 
     const matchesDestination =
       selectedDestination === 'All' ||
-      searchTarget.includes(selectedDestination.toLowerCase().split(' ')[0]);
+      searchTarget.includes(selectedDestination.toLowerCase().split(' ')[0]) ||
+      (exp.state && exp.state.toLowerCase() === selectedDestination.toLowerCase()) ||
+      (exp.city && exp.city.toLowerCase() === selectedDestination.toLowerCase());
 
     const matchesPrice = !maxPrice || Number(exp.price || 0) <= maxPrice;
 
     return matchesSearch && matchesCategory && matchesState && matchesDestination && matchesPrice;
   });
 
-  // Zonal groups
-  const northeastExpeditions = filteredExperiences.filter((e) => getExpeditionZone(e) === 'northeast');
-  const northExpeditions = filteredExperiences.filter((e) => getExpeditionZone(e) === 'north');
-  const southExpeditions = filteredExperiences.filter((e) => getExpeditionZone(e) === 'south');
-  const westExpeditions = filteredExperiences.filter((e) => getExpeditionZone(e) === 'west');
-
-  const ZONES = [
-    {
-      key: 'north',
-      title: 'North Expeditions',
-      tagline: 'Himachal, Uttarakhand, Ladakh, Jammu & Kashmir high altitude trails',
-      emoji: '🏔️',
-      items: northExpeditions,
-    },
-    {
-      key: 'northeast',
-      title: 'Northeast Expeditions',
-      tagline: 'Sikkim, Nagaland, Meghalaya, Arunachal & indigenous Himalayan frontiers',
-      emoji: '🌿',
-      items: northeastExpeditions,
-    },
-    {
-      key: 'south',
-      title: 'South Expeditions',
-      tagline: 'Western Ghats, Wayanad rainforests, Nilgiris & coastal homestays',
-      emoji: '🌊',
-      items: southExpeditions,
-    },
-    {
-      key: 'west',
-      title: 'West Expeditions',
-      tagline: 'Sahyadri mountain forts, Rann of Kutch & heritage routes',
-      emoji: '🌅',
-      items: westExpeditions,
-    },
-  ];
+  const featuredExperiences = filteredExperiences.slice(0, 4);
 
   return (
     <TravelPatternBackground>
@@ -403,63 +287,83 @@ export default function ExploreHomePage() {
           </div>
         )}
 
-        {/* Popular States Horizontal Scroll (All Devices) */}
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        {/* Popular Destinations & Category Dropdown (Change 3) */}
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-3">
+          
+          {/* Row 1: Popular Destinations Pills */}
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
             <span className="text-[11px] sm:text-xs font-bold text-neutral-400 uppercase tracking-wider flex-shrink-0 mr-1">
-              POPULAR STATES:
+              POPULAR DESTINATIONS:
             </span>
-            {POPULAR_STATES.slice(0, 10).map((dest) => (
-              <button
-                key={dest}
-                onClick={() => setSelectedState(dest)}
-                className={`text-xs font-bold px-3.5 py-1.5 rounded-full flex-shrink-0 transition-all ${
-                  selectedState === dest
-                    ? 'bg-traveller-forestDark text-white shadow-sm'
-                    : 'bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300'
-                }`}
+            {POPULAR_DESTINATIONS.map((dest) => {
+              const isActive = selectedDestination === dest;
+              return (
+                <button
+                  key={dest}
+                  onClick={() => {
+                    setSelectedDestination(dest);
+                    setSelectedState(dest);
+                  }}
+                  className={`text-xs font-bold px-3.5 py-1.5 rounded-full flex-shrink-0 transition-all ${
+                    isActive
+                      ? 'bg-traveller-forestDark text-white shadow-sm'
+                      : 'bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300'
+                  }`}
+                >
+                  {dest}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Row 2: Category Dropdown Menu */}
+          <div className="flex items-center gap-2 pt-1">
+            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 uppercase tracking-wider flex-shrink-0">
+              CATEGORY:
+            </span>
+            <div className="relative inline-block">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="appearance-none pl-3.5 pr-8 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold text-neutral-800 bg-white hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs cursor-pointer"
               >
-                {dest}
+                {CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat === 'All' ? 'All Categories' : cat}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {selectedCategory !== 'All' && (
+              <button
+                onClick={() => setSelectedCategory('All')}
+                className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-0.5 ml-2"
+              >
+                <X className="w-3 h-3" />
+                <span>Reset</span>
               </button>
-            ))}
+            )}
           </div>
         </div>
 
-        {/* Category Pill Tabs (All Devices) */}
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-2.5 sm:mt-3">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`text-xs font-bold px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl flex-shrink-0 transition-all ${
-                  selectedCategory === cat
-                    ? 'bg-traveller-mint text-white shadow-xs'
-                    : 'bg-white/80 hover:bg-white text-neutral-600 border border-neutral-200/80'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ZONAL SECTIONS OF INDIA FOR EXPEDITIONS */}
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-5 sm:mt-8">
+        {/* EXPERIENCES SECTIONS (Change 1: Featured & All Experiences) */}
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-6 sm:mt-10">
           
           {loading ? (
             <div className="py-24 text-center space-y-3">
               <Loader2 className="w-8 h-8 animate-spin text-traveller-forestDark mx-auto" />
-              <p className="text-xs font-semibold text-neutral-500">Loading authentic expeditions across India...</p>
+              <p className="text-xs font-semibold text-neutral-500">Loading authentic experiences across India...</p>
             </div>
           ) : filteredExperiences.length === 0 ? (
             <div className="py-16 text-center bg-white rounded-3xl border border-neutral-200 p-8 max-w-md mx-auto space-y-3">
               <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center mx-auto text-neutral-400">
                 <Compass className="w-6 h-6" />
               </div>
-              <h3 className="font-bold text-base text-neutral-800">No Expeditions Found</h3>
+              <h3 className="font-bold text-base text-neutral-800">No Experiences Found</h3>
               <p className="text-xs text-neutral-500">
-                We couldn't find any trips matching your criteria. Try adjusting your search term or filters.
+                We couldn't find any experiences matching your criteria. Try adjusting your search term or filters.
               </p>
               <button
                 onClick={() => {
@@ -475,51 +379,67 @@ export default function ExploreHomePage() {
               </button>
             </div>
           ) : (
-            <div className="space-y-14">
-              {ZONES.map((zone) => {
-                // If filters are active, show zone if it has items; otherwise render all zones
-                if (zone.items.length === 0 && (searchTerm || selectedState !== 'All' || selectedCategory !== 'All' || selectedDestination !== 'All')) {
-                  return null;
-                }
-
-                return (
-                  <section key={zone.key} className="space-y-4">
-                    {/* Zone Header Banner */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-neutral-200 gap-2">
-                      <div>
-                        <div className="flex items-center gap-2.5">
-                          <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight font-sans">
-                            {zone.title}
-                          </h2>
-                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-traveller-lightMint text-traveller-forestDark border border-traveller-mint/30">
-                            {zone.items.length} {zone.items.length === 1 ? 'Expedition' : 'Expeditions'}
-                          </span>
-                        </div>
-                        <p className="text-xs text-neutral-500 mt-0.5">
-                          {zone.tagline}
-                        </p>
+            <div className="space-y-12">
+              {/* FEATURED EXPERIENCES (When not strictly filtering) */}
+              {featuredExperiences.length > 0 && !searchTerm && selectedCategory === 'All' && selectedDestination === 'All' && (
+                <section className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-neutral-200 gap-2">
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight font-sans flex items-center gap-2">
+                          <Sparkles className="w-5 h-5 text-amber-500" />
+                          Featured Experiences
+                        </h2>
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                          Curated
+                        </span>
                       </div>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Handpicked journeys and top-rated trails led by verified local hosts
+                      </p>
                     </div>
+                  </div>
 
-                    {/* Zone Expeditions Grid */}
-                    {zone.items.length === 0 ? (
-                      <div className="py-8 px-4 text-center bg-white/70 rounded-2xl border border-dashed border-neutral-200 text-xs text-neutral-400">
-                        New local hosts in {zone.title} are onboarding soon. Check back shortly!
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-                        {zone.items.map((exp) => (
-                          <ExperienceCard
-                            key={exp.id}
-                            experience={exp}
-                            isWishlisted={wishlistIds.includes(exp.id)}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                );
-              })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+                    {featuredExperiences.map((exp) => (
+                      <ExperienceCard
+                        key={`featured-${exp.id}`}
+                        experience={exp}
+                        isWishlisted={wishlistIds.includes(exp.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* ALL EXPERIENCES */}
+              <section className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-neutral-200 gap-2">
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight font-sans">
+                        All Experiences
+                      </h2>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-traveller-lightMint text-traveller-forestDark border border-traveller-mint/30">
+                        {filteredExperiences.length} {filteredExperiences.length === 1 ? 'Experience' : 'Experiences'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Explore authentic cultural, outdoor, and immersive journeys led by local hosts
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+                  {filteredExperiences.map((exp) => (
+                    <ExperienceCard
+                      key={exp.id}
+                      experience={exp}
+                      isWishlisted={wishlistIds.includes(exp.id)}
+                    />
+                  ))}
+                </div>
+              </section>
             </div>
           )}
 

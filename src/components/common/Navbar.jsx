@@ -103,7 +103,7 @@ export default function Navbar() {
                 }`}
               >
                 <Users className="w-4 h-4 text-indigo-700" />
-                Verified Guides
+                Verified Hosts
               </Link>
               <Link
                 to="/bookings"
@@ -189,7 +189,7 @@ export default function Navbar() {
                 ? 'border-neutral-300 hover:border-neutral-400 bg-neutral-100 text-neutral-800 hover:bg-neutral-200'
                 : 'border-emerald-500/40 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
             }`}
-            title={isGuide ? "Switch to Explorer / Traveller View" : "Switch to Guide / Host Portal"}
+            title={isGuide ? "Switch to Explorer / Traveller View" : "Switch to Host Portal"}
           >
             {isGuide ? (
               <>
@@ -302,7 +302,7 @@ export default function Navbar() {
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
               >
                 <Compass className="w-4 h-4 text-emerald-600" />
-                Explore Expeditions
+                Explore Experiences
               </Link>
               <Link
                 to="/guides"
@@ -310,7 +310,7 @@ export default function Navbar() {
                 className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
               >
                 <Users className="w-4 h-4 text-indigo-700" />
-                Verified Guides
+                Verified Hosts
               </Link>
               <Link
                 to="/bookings"

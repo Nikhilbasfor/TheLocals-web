@@ -45,7 +45,7 @@ export default function RoleSelectionPage() {
               THE LOCALS
             </h1>
             <p className="text-[11px] md:text-xs font-semibold tracking-widest text-emerald-300 uppercase mt-1">
-              Authentic Guided Himalayan Expeditions
+              Authentic Curated Local Experiences
             </p>
           </div>
 
@@ -59,55 +59,55 @@ export default function RoleSelectionPage() {
         {/* Portal Selection Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 my-auto max-w-3xl mx-auto w-full py-2">
           
-          {/* Card 1: Traveller / Explorer */}
+          {/* Card 1: Traveller / Explorer (GREEN per Change 2) */}
           <div
             onClick={() => handleSelectRole('traveller')}
-            className="group relative text-left rounded-2xl md:rounded-3xl p-5 md:p-7 cursor-pointer transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl overflow-hidden border border-white/20 bg-gradient-to-br from-sky-600/40 via-sky-900/60 to-black/70 backdrop-blur-xl"
+            className="group relative text-left rounded-2xl md:rounded-3xl p-5 md:p-7 cursor-pointer transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl overflow-hidden border border-white/20 bg-gradient-to-br from-emerald-600/40 via-emerald-950/70 to-black/70 backdrop-blur-xl"
           >
             <div className="flex items-center justify-between mb-2 md:mb-3">
-              <span className="text-[10px] md:text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-200 border border-sky-400/30 uppercase">
+              <span className="text-[10px] md:text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 uppercase">
                 EXPLORE
               </span>
-              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-sky-400/20 flex items-center justify-center text-sky-300 group-hover:scale-110 transition-transform">
+              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-emerald-400/20 flex items-center justify-center text-emerald-300 group-hover:scale-110 transition-transform">
                 <Compass className="w-4 h-4 md:w-5 md:h-5" />
               </div>
             </div>
 
-            <h3 className="text-lg md:text-2xl font-bold text-white mb-1 md:mb-2 group-hover:text-sky-300 transition-colors">
+            <h3 className="text-lg md:text-2xl font-bold text-white mb-1 md:mb-2 group-hover:text-emerald-300 transition-colors">
               Book an experience
             </h3>
             <p className="text-xs md:text-sm text-white/80 leading-relaxed mb-3 md:mb-5 line-clamp-2 sm:line-clamp-none">
-              Discover authentic guided expeditions, curated immersive experiences and verified local hosts.
+              Discover authentic curated experiences, unique local journeys and verified local hosts.
             </p>
 
-            <div className="flex items-center text-xs font-bold text-sky-300 gap-1.5 group-hover:translate-x-1 transition-transform">
+            <div className="flex items-center text-xs font-bold text-emerald-300 gap-1.5 group-hover:translate-x-1 transition-transform">
               <span>Enter as Explorer</span>
               <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </div>
           </div>
 
-          {/* Card 2: Guide / Host */}
+          {/* Card 2: Guide / Host (BLUE per Change 2) */}
           <div
             onClick={() => handleSelectRole('guide')}
-            className="group relative text-left rounded-2xl md:rounded-3xl p-5 md:p-7 cursor-pointer transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl overflow-hidden border border-white/20 bg-gradient-to-br from-emerald-600/40 via-emerald-950/70 to-black/70 backdrop-blur-xl"
+            className="group relative text-left rounded-2xl md:rounded-3xl p-5 md:p-7 cursor-pointer transition-all duration-300 transform hover:-translate-y-1 hover:shadow-2xl overflow-hidden border border-white/20 bg-gradient-to-br from-sky-600/40 via-sky-900/60 to-black/70 backdrop-blur-xl"
           >
             <div className="flex items-center justify-between mb-2 md:mb-3">
-              <span className="text-[10px] md:text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 uppercase">
-                HOST & GUIDE
+              <span className="text-[10px] md:text-[11px] font-bold tracking-wider px-2.5 py-0.5 rounded-full bg-sky-400/20 text-sky-200 border border-sky-400/30 uppercase">
+                HOST
               </span>
-              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-emerald-400/20 flex items-center justify-center text-emerald-300 group-hover:scale-110 transition-transform">
+              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-sky-400/20 flex items-center justify-center text-sky-300 group-hover:scale-110 transition-transform">
                 <Users className="w-4 h-4 md:w-5 md:h-5" />
               </div>
             </div>
 
-            <h3 className="text-lg md:text-2xl font-bold text-white mb-1 md:mb-2 group-hover:text-emerald-300 transition-colors">
+            <h3 className="text-lg md:text-2xl font-bold text-white mb-1 md:mb-2 group-hover:text-sky-300 transition-colors">
               Host an experience
             </h3>
             <p className="text-xs md:text-sm text-white/80 leading-relaxed mb-3 md:mb-5 line-clamp-2 sm:line-clamp-none">
-              Create itineraries, host experiences and lead the travellers through your local homeland.
+              Create itineraries, host experiences and lead travellers through your local homeland.
             </p>
 
-            <div className="flex items-center text-xs font-bold text-emerald-300 gap-1.5 group-hover:translate-x-1 transition-transform">
+            <div className="flex items-center text-xs font-bold text-sky-300 gap-1.5 group-hover:translate-x-1 transition-transform">
               <span>Enter Host Portal</span>
               <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </div>

@@ -15,7 +15,7 @@ export default function ExperienceCard({
 
   const {
     id,
-    title = 'Himalayan Expedition',
+    title = 'Local Experience',
     coverImage,
     images = [],
     state = 'Uttarakhand',
