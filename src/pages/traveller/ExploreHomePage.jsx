@@ -40,6 +40,7 @@ const CATEGORIES = [
 
 const POPULAR_DESTINATIONS = [
   'All',
+  'Nepal',
   'Uttarakhand',
   'Himachal Pradesh',
   'Ladakh',
@@ -68,7 +69,7 @@ export default function ExploreHomePage() {
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
   const [selectedState, setSelectedState] = useState(searchParams.get('state') || 'All');
   const [selectedDestination, setSelectedDestination] = useState('All');
-  const [maxPrice, setMaxPrice] = useState(100000);
+  const [maxPrice, setMaxPrice] = useState(500000);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
   // Subscribe to real-time experiences from Firestore
@@ -124,7 +125,7 @@ export default function ExploreHomePage() {
       (exp.state && exp.state.toLowerCase() === selectedDestination.toLowerCase()) ||
       (exp.city && exp.city.toLowerCase() === selectedDestination.toLowerCase());
 
-    const matchesPrice = !maxPrice || Number(exp.price || 0) <= maxPrice;
+    const matchesPrice = !maxPrice || maxPrice >= 500000 ? true : Number(exp.price || 0) <= maxPrice;
 
     return matchesSearch && matchesCategory && matchesState && matchesDestination && matchesPrice;
   });
@@ -204,13 +205,15 @@ export default function ExploreHomePage() {
               <div className="p-3 bg-neutral-50 rounded-2xl border border-neutral-200">
                 <div className="flex justify-between items-center mb-1">
                   <label className="text-[11px] font-bold uppercase text-neutral-500">Max Price</label>
-                  <span className="text-xs font-extrabold text-traveller-forestDark">₹{maxPrice.toLocaleString('en-IN')}</span>
+                  <span className="text-xs font-extrabold text-traveller-forestDark">
+                    {maxPrice >= 500000 ? 'Any Price (Up to ₹5L)' : `₹${maxPrice.toLocaleString('en-IN')}`}
+                  </span>
                 </div>
                 <input
                   type="range"
                   min="1000"
-                  max="100000"
-                  step="1000"
+                  max="500000"
+                  step="5000"
                   value={maxPrice}
                   onChange={(e) => setMaxPrice(Number(e.target.value))}
                   className="w-full accent-traveller-mint cursor-pointer"
@@ -276,7 +279,7 @@ export default function ExploreHomePage() {
                   setSelectedCategory('All');
                   setSelectedState('All');
                   setSelectedDestination('All');
-                  setMaxPrice(100000);
+                  setMaxPrice(500000);
                   setFilterDrawerOpen(false);
                 }}
                 className="text-xs font-bold text-red-600 hover:underline"
@@ -371,7 +374,7 @@ export default function ExploreHomePage() {
                   setSelectedCategory('All');
                   setSelectedState('All');
                   setSelectedDestination('All');
-                  setMaxPrice(100000);
+                  setMaxPrice(500000);
                 }}
                 className="mt-2 text-xs font-bold px-4 py-2 rounded-xl bg-traveller-forestDark text-white hover:bg-black"
               >
