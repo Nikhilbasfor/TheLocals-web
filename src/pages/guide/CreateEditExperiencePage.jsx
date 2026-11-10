@@ -36,11 +36,14 @@ import {
   Utensils,
   Clock,
   Compass,
-  Luggage
+  Luggage,
+  Lock,
+  Bookmark,
+  Send
 } from 'lucide-react';
 import SearchableSelect from '../../components/common/SearchableSelect';
 
-const CATEGORIES = ['Trek', 'Cultural', 'Offbeat', 'Heritage', 'Camping', 'Expedition', 'Wildlife', 'Spiritual'];
+const CATEGORIES = ['Trek', 'Cultural', 'Offbeat', 'Heritage', 'Camping', 'Adventure', 'Wildlife', 'Spiritual'];
 const COUNTRIES = ['India', 'Nepal', 'Bhutan', 'Tibet', 'Sri Lanka'];
 const ALL_STATES = [
   'Nagaland', 'Arunachal Pradesh', 'Assam', 'Meghalaya', 'Sikkim', 'Manipur', 'Mizoram', 'Tripura',
@@ -81,6 +84,7 @@ export default function CreateEditExperiencePage() {
   const [fitnessLevel, setFitnessLevel] = useState('Moderate');
   const [meetingPoint, setMeetingPoint] = useState('');
   const [meetingPointMapsUrl, setMeetingPointMapsUrl] = useState('');
+  const [existingStatus, setExistingStatus] = useState('');
 
   // Media
   const [coverImage, setCoverImage] = useState('');
@@ -163,6 +167,7 @@ export default function CreateEditExperiencePage() {
       try {
         const data = await experienceService.getExperienceById(id);
         if (data) {
+          setExistingStatus(String(data.status || '').toLowerCase().trim());
           setTitle(data.title || '');
           setDescription(data.description || '');
           setCategory(data.category || '');
@@ -416,13 +421,83 @@ export default function CreateEditExperiencePage() {
     }
   };
 
-  // Submit & Save
-  const handleSaveExperience = async (e) => {
-    e.preventDefault();
+  const isPublishedLocked = isEditing && (existingStatus === 'approved' || existingStatus === 'published' || existingStatus === 'active');
+
+  // Save as Draft (Unpublished)
+  const handleSaveDraft = async (e) => {
+    e?.preventDefault();
     if (!currentUser) {
       alert("Please sign in as a host.");
       return;
     }
+    if (!title.trim()) {
+      alert("Please enter at least a title to save a draft.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        category: category || 'Offbeat',
+        country: country || 'India',
+        state: state.trim(),
+        city: city.trim(),
+        price: Number(price) || 0,
+        maxGroupSize: Number(maxGroupSize) || 10,
+        durationDays: Number(durationDays) || (days.length > 0 ? days.length : 1),
+        durationNights: Number(durationNights) || 0,
+        fitnessLevel,
+        meetingPoint: meetingPoint.trim(),
+        meetingPointMapsUrl: meetingPointMapsUrl.trim() || (meetingPoint.trim() ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(meetingPoint.trim())}` : ''),
+        coverImage: coverImage || 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
+        images: galleryImages.length > 0 ? galleryImages : [coverImage].filter(Boolean),
+        galleryImages,
+        pdfUrl: pdfUrl || '',
+        pdfName: pdfName || (pdfUrl ? 'Itinerary_Document.pdf' : ''),
+        days: days,
+        inclusions: inclusions,
+        exclusions: exclusions,
+        thingsToCarry: thingsToCarry,
+        routePins: routePins,
+        guideId: currentUser.uid,
+        guideName: userProfile?.name || currentUser.displayName || 'Verified Guide',
+        guideImage: userProfile?.profilePicUrl || currentUser.photoURL || '',
+        guideExperienceYears: userProfile?.experienceYears || 2,
+        guidePhone: userProfile?.phone || '',
+        status: 'draft'
+      };
+
+      if (isEditing) {
+        await experienceService.updateExperience(id, payload);
+      } else {
+        await experienceService.createExperience(payload);
+      }
+
+      alert("Itinerary draft saved! You can resume and edit anytime from your dashboard.");
+      navigate('/guide/experiences');
+    } catch (err) {
+      console.error("Save draft error:", err);
+      alert("Error saving draft: " + err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Submit & Save for Approval
+  const handleSaveExperience = async (e) => {
+    e?.preventDefault();
+    if (!currentUser) {
+      alert("Please sign in as a host.");
+      return;
+    }
+
+    if (isPublishedLocked) {
+      alert("Published itineraries are active and locked to protect confirmed bookings. Please contact admin support for changes.");
+      return;
+    }
+
     if (!title.trim() || !description.trim()) {
       alert("Please provide at least a title and overview story.");
       return;
@@ -469,7 +544,7 @@ export default function CreateEditExperiencePage() {
         guideImage: userProfile?.profilePicUrl || currentUser.photoURL || '',
         guideExperienceYears: userProfile?.experienceYears || 2,
         guidePhone: userProfile?.phone || '',
-        status: 'active'
+        status: 'pending'
       };
 
       if (isEditing) {
@@ -478,7 +553,8 @@ export default function CreateEditExperiencePage() {
         await experienceService.createExperience(payload);
       }
 
-      navigate('/guide/dashboard');
+      alert("Itinerary submitted to admin for approval!");
+      navigate('/guide/experiences');
     } catch (err) {
       console.error("Save experience error:", err);
       alert("Error saving itinerary: " + err.message);
@@ -516,29 +592,68 @@ export default function CreateEditExperiencePage() {
                 THE LOCALS · ITINERARY STUDIO
               </span>
               <h1 className="text-xl sm:text-2xl font-black font-sans text-neutral-900">
-                {isEditing ? 'Edit Expedition Itinerary' : 'Create New Expedition'}
+                {isPublishedLocked 
+                  ? 'View Published Itinerary' 
+                  : (isEditing ? 'Edit Experience Itinerary' : 'Create New Experience')}
               </h1>
             </div>
           </div>
 
-          <button
-            onClick={handleSaveExperience}
-            disabled={isSubmitting}
-            className="px-5 py-2.5 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-2 shadow-sm disabled:opacity-50"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Saving...</span>
-              </>
+          <div className="flex items-center gap-2">
+            {isPublishedLocked ? (
+              <div 
+                title="Published itineraries are locked to protect confirmed traveller bookings. Contact admin support for changes."
+                className="px-4 py-2 rounded-xl bg-neutral-100 text-neutral-500 font-bold text-xs flex items-center gap-1.5 border border-neutral-300 cursor-not-allowed select-none"
+              >
+                <Lock className="w-3.5 h-3.5 text-neutral-400" />
+                <span>Published (Locked)</span>
+              </div>
             ) : (
               <>
-                <Save className="w-4 h-4" />
-                <span>Publish Trip</span>
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 transition-colors"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-neutral-500" />
+                  <span>Save Draft</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveExperience}
+                  disabled={isSubmitting}
+                  className="px-5 py-2 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition-colors"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Submit for Approval</span>
+                    </>
+                  )}
+                </button>
               </>
             )}
-          </button>
+          </div>
         </div>
+
+        {/* Published Lock Notice Banner */}
+        {isPublishedLocked && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 flex items-start gap-3 shadow-xs">
+            <Lock className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+            <div>
+              <h4 className="text-sm font-bold">This Itinerary is Published & Live</h4>
+              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
+                To protect confirmed bookings and date schedules for travellers, hosts cannot modify published itineraries directly. You can view all information in read-only mode below. For any emergency updates or date changes, please contact admin support.
+              </p>
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSaveExperience} className="space-y-8">
           
@@ -1418,31 +1533,53 @@ export default function CreateEditExperiencePage() {
           </div>
 
           {/* Bottom Save Action */}
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex justify-end items-center gap-3 pt-4">
             <button
               type="button"
-              onClick={() => navigate('/guide/dashboard')}
-              className="px-6 py-3 rounded-xl border border-neutral-200 text-neutral-700 font-bold text-xs hover:bg-neutral-50"
+              onClick={() => navigate('/guide/experiences')}
+              className="px-6 py-3 rounded-xl border border-neutral-200 text-neutral-700 font-bold text-xs hover:bg-neutral-50 transition-colors"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-8 py-3 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-2 shadow-lg disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Saving Itinerary...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  <span>{isEditing ? 'Update & Publish' : 'Save & Publish Expedition'}</span>
-                </>
-              )}
-            </button>
+
+            {isPublishedLocked ? (
+              <div 
+                title="Published itineraries are locked to protect confirmed traveller bookings. Contact admin support for changes."
+                className="px-6 py-3 rounded-xl bg-neutral-100 text-neutral-500 font-bold text-xs flex items-center gap-2 border border-neutral-300 cursor-not-allowed select-none"
+              >
+                <Lock className="w-4 h-4 text-neutral-400" />
+                <span>Published & Active (Locked - Read Only)</span>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleSaveDraft}
+                  disabled={isSubmitting}
+                  className="px-6 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-2 shadow-2xs disabled:opacity-50 transition-colors"
+                >
+                  <Bookmark className="w-4 h-4 text-neutral-500" />
+                  <span>Save as Draft</span>
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-8 py-3 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-2 shadow-lg disabled:opacity-50 transition-colors"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>{isEditing && existingStatus === 'changes_requested' ? 'Resubmit to Admin' : 'Submit Itinerary to Admin'}</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
           </div>
 
         </form>

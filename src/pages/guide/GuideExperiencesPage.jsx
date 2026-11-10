@@ -19,7 +19,9 @@ import {
   XCircle, 
   Loader2,
   Calendar,
-  MapPin
+  MapPin,
+  Lock,
+  FileText
 } from 'lucide-react';
 
 export default function GuideExperiencesPage() {
@@ -138,7 +140,7 @@ export default function GuideExperiencesPage() {
                 : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50'
             }`}
           >
-            <span>REQUESTED</span>
+            <span>DRAFTS & IN REVIEW</span>
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
               activeTab === 'requested' ? 'bg-white/20 text-white' : 'bg-neutral-100 text-neutral-600'
             }`}>
@@ -177,12 +179,12 @@ export default function GuideExperiencesPage() {
             <div>
               <h3 className="font-bold text-base text-neutral-800">
                 {activeTab === 'approved' && 'No approved itineraries published yet.'}
-                {activeTab === 'requested' && 'No requested itineraries waiting for admin approval.'}
+                {activeTab === 'requested' && 'No drafts or requested itineraries waiting for admin approval.'}
                 {activeTab === 'rejected' && 'No rejected itineraries.'}
               </h3>
               <p className="text-xs text-neutral-500 mt-1">
                 {activeTab === 'approved' && 'Once your submitted itineraries are vetted by our safety lead, they will appear here.'}
-                {activeTab === 'requested' && 'New multi-day routes created will show up here until approved.'}
+                {activeTab === 'requested' && 'Your saved drafts and submissions in review will show up here.'}
                 {activeTab === 'rejected' && 'All your submitted itineraries are either active or in review.'}
               </p>
             </div>
@@ -199,6 +201,8 @@ export default function GuideExperiencesPage() {
           <div className="space-y-4">
             {visibleList.map((exp) => {
               const status = String(exp.status || 'pending').toLowerCase().trim();
+              const isApproved = status === 'approved' || status === 'published' || status === 'active';
+              const isDraft = status === 'draft';
               const hasFeedback = Boolean(exp.rejectionReason || exp.feedback || status === 'changes_requested');
               const feedbackText = exp.rejectionReason || exp.feedback || "Please review itinerary requirements and update trail safety info.";
               const duration = exp.durationDays > 0 ? `${exp.durationDays}D / ${exp.durationNights || exp.durationDays - 1}N` : 'Day Trip';
@@ -215,10 +219,15 @@ export default function GuideExperiencesPage() {
                     </span>
 
                     {/* Status Badge */}
-                    {status === 'approved' || status === 'published' || status === 'active' ? (
+                    {isApproved ? (
                       <span className="text-[10px] font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 uppercase tracking-wider flex items-center gap-1">
                         <CheckCircle className="w-3 h-3" />
-                        APPROVED
+                        APPROVED & LIVE
+                      </span>
+                    ) : isDraft ? (
+                      <span className="text-[10px] font-extrabold px-3 py-1 rounded-full bg-blue-100 text-blue-800 uppercase tracking-wider flex items-center gap-1">
+                        <FileText className="w-3 h-3" />
+                        DRAFT (UNPUBLISHED)
                       </span>
                     ) : status === 'changes_requested' ? (
                       <span className="text-[10px] font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900 uppercase tracking-wider flex items-center gap-1">
@@ -295,17 +304,27 @@ export default function GuideExperiencesPage() {
                         <span>Guests</span>
                       </Link>
 
-                      <Link
-                        to={`/guide/edit-experience/${exp.id}`}
-                        className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${
-                          hasFeedback 
-                            ? 'bg-amber-600 hover:bg-amber-700 text-white' 
-                            : 'bg-guide-headerNavy hover:bg-black text-white'
-                        }`}
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                        <span>{hasFeedback ? 'Edit & Resubmit' : 'Edit Itinerary'}</span>
-                      </Link>
+                      {isApproved ? (
+                        <div
+                          title="Published itineraries are locked to protect confirmed traveller bookings. Contact admin for changes."
+                          className="text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 bg-neutral-100 text-neutral-500 border border-neutral-200 cursor-not-allowed select-none"
+                        >
+                          <Lock className="w-3.5 h-3.5 text-neutral-400" />
+                          <span>Published (Locked)</span>
+                        </div>
+                      ) : (
+                        <Link
+                          to={`/guide/edit-experience/${exp.id}`}
+                          className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${
+                            hasFeedback 
+                              ? 'bg-amber-600 hover:bg-amber-700 text-white' 
+                              : (isDraft ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-guide-headerNavy hover:bg-black text-white')
+                          }`}
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>{hasFeedback ? 'Edit & Resubmit' : (isDraft ? 'Continue Draft' : 'Edit Submission')}</span>
+                        </Link>
+                      )}
                     </div>
                   </div>
 
