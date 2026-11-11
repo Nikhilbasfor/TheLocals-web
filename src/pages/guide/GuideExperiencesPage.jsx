@@ -303,7 +303,7 @@ export default function GuideExperiencesPage() {
                       <Link
                         to={`/experience/${exp.id}`}
                         target="_blank"
-                        className="text-xs font-semibold text-neutral-500 hover:text-neutral-800 flex items-center gap-1"
+                        className="text-xs font-semibold text-neutral-500 hover:text-neutral-800 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-neutral-100"
                         title="Preview Public Page"
                       >
                         <Eye className="w-3.5 h-3.5" />
@@ -313,7 +313,7 @@ export default function GuideExperiencesPage() {
                         type="button"
                         onClick={() => handleDuplicate(exp)}
                         disabled={duplicatingId === exp.id}
-                        className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 ml-2 transition-colors disabled:opacity-50"
+                        className="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors disabled:opacity-50"
                         title="Duplicate this itinerary to easily create a new one"
                       >
                         {duplicatingId === exp.id ? (
@@ -323,28 +323,20 @@ export default function GuideExperiencesPage() {
                         )}
                         <span>Duplicate</span>
                       </button>
-                      <button
-                        onClick={() => handleDelete(exp.id, exp.title)}
-                        className="text-xs font-semibold text-red-500 hover:text-red-700 flex items-center gap-1 ml-2"
-                        title="Delete Itinerary"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-
-                    <div className="flex items-center gap-2.5">
                       <Link
                         to="/guide/bookings"
-                        className="text-xs font-bold text-guide-headerNavy hover:bg-neutral-100 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors"
+                        className="text-xs font-bold text-neutral-700 hover:bg-neutral-100 border border-neutral-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors"
                       >
                         <Users className="w-3.5 h-3.5" />
                         <span>Guests</span>
                       </Link>
+                    </div>
 
+                    {/* Edit & Delete directly side-by-side beside the itinerary */}
+                    <div className="flex items-center gap-2">
                       <Link
                         to={`/guide/edit-experience/${exp.id}`}
-                        className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${
+                        className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs ${
                           isApproved
                             ? 'bg-guide-headerNavy hover:bg-neutral-800 text-white'
                             : hasFeedback 
@@ -355,6 +347,16 @@ export default function GuideExperiencesPage() {
                         <Edit className="w-3.5 h-3.5" />
                         <span>{isApproved ? 'Edit Itinerary' : (hasFeedback ? 'Edit & Resubmit' : (isDraft ? 'Continue Draft' : 'Edit Submission'))}</span>
                       </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(exp.id, exp.title)}
+                        className="text-xs font-bold text-red-600 hover:text-white hover:bg-red-600 border border-red-200 hover:border-red-600 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs"
+                        title="Delete Itinerary"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
                     </div>
                   </div>
 

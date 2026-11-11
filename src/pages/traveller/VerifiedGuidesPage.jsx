@@ -36,53 +36,6 @@ const INDIAN_STATES = [
   'Bhutan'
 ];
 
-function getGuideZone(guide) {
-  const state = (guide.state || '').toLowerCase();
-  const city = (guide.city || '').toLowerCase();
-  const bio = (guide.bio || '').toLowerCase();
-  const text = `${state} ${city} ${bio}`;
-
-  if (
-    text.includes('assam') ||
-    text.includes('meghalaya') ||
-    text.includes('arunachal') ||
-    text.includes('sikkim') ||
-    text.includes('nagaland') ||
-    text.includes('manipur') ||
-    text.includes('mizoram') ||
-    text.includes('tripura') ||
-    text.includes('nepal') ||
-    text.includes('bhutan')
-  ) {
-    return 'northeast';
-  }
-
-  if (
-    text.includes('kerala') ||
-    text.includes('tamil') ||
-    text.includes('karnataka') ||
-    text.includes('goa') ||
-    text.includes('andhra') ||
-    text.includes('telangana') ||
-    text.includes('wayanad') ||
-    text.includes('coorg')
-  ) {
-    return 'south';
-  }
-
-  if (
-    text.includes('maharashtra') ||
-    text.includes('gujarat') ||
-    text.includes('pune') ||
-    text.includes('mumbai') ||
-    text.includes('sahyadri')
-  ) {
-    return 'west';
-  }
-
-  return 'north';
-}
-
 export default function VerifiedGuidesPage() {
   const [guides, setGuides] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -125,35 +78,50 @@ export default function VerifiedGuidesPage() {
     return matchesSearch && matchesState;
   });
 
-  const northGuides = filteredGuides.filter((g) => getGuideZone(g) === 'north');
-  const northeastGuides = filteredGuides.filter((g) => getGuideZone(g) === 'northeast');
-  const southGuides = filteredGuides.filter((g) => getGuideZone(g) === 'south');
-  const westGuides = filteredGuides.filter((g) => getGuideZone(g) === 'west');
+  const hasCustomTiers = filteredGuides.some(g => g.hostTier === 'top' || g.hostTier === 'featured');
 
-  const ZONES = [
+  let topHosts = [];
+  let featuredHosts = [];
+  let verifiedHosts = [];
+
+  if (hasCustomTiers) {
+    topHosts = filteredGuides.filter(g => g.hostTier === 'top');
+    featuredHosts = filteredGuides.filter(g => g.hostTier === 'featured');
+    verifiedHosts = filteredGuides.filter(g => g.hostTier !== 'top' && g.hostTier !== 'featured');
+  } else {
+    // Automatic graceful distribution before admin allots
+    topHosts = filteredGuides.slice(0, 3);
+    featuredHosts = filteredGuides.slice(3, 6);
+    verifiedHosts = filteredGuides.slice(6);
+  }
+
+  const SECTIONS = [
     {
-      key: 'north',
-      title: 'North Hosts & Leads',
-      tagline: 'Himachal, Uttarakhand, Ladakh, Jammu & Kashmir verified leads',
-      items: northGuides,
+      key: 'top',
+      title: 'Top Hosts',
+      badge: 'TOP HOST',
+      badgeColor: 'bg-amber-100 text-amber-900 border-amber-300',
+      icon: '🌟',
+      tagline: 'Elite local hosts with the highest traveller satisfaction and exceptional regional expertise.',
+      items: topHosts,
     },
     {
-      key: 'northeast',
-      title: 'Northeast Hosts & Leads',
-      tagline: 'Sikkim, Nagaland, Meghalaya, Arunachal & Eastern Himalaya native hosts',
-      items: northeastGuides,
+      key: 'featured',
+      title: 'Featured Hosts',
+      badge: 'FEATURED',
+      badgeColor: 'bg-indigo-100 text-indigo-900 border-indigo-200',
+      icon: '⭐',
+      tagline: 'Spotlighted local specialists, cultural storytellers, and deep-wilderness masters.',
+      items: featuredHosts,
     },
     {
-      key: 'south',
-      title: 'South Hosts & Leads',
-      tagline: 'Western Ghats, Wayanad rainforests & Nilgiri naturalists',
-      items: southGuides,
-    },
-    {
-      key: 'west',
-      title: 'West Hosts & Leads',
-      tagline: 'Sahyadri mountain forts, Konkan coast & desert heritage',
-      items: westGuides,
+      key: 'verified',
+      title: 'All Verified Hosts',
+      badge: 'VERIFIED',
+      badgeColor: 'bg-emerald-100 text-emerald-900 border-emerald-200',
+      icon: '🛡️',
+      tagline: 'Aadhaar & KYC verified grassroots hosts welcoming you into their native communities.',
+      items: verifiedHosts,
     },
   ];
 
@@ -219,85 +187,99 @@ export default function VerifiedGuidesPage() {
           </div>
         ) : (
           <div className="space-y-12">
-            {ZONES.map((zone) => {
-              if (zone.items.length === 0 && (searchQuery || selectedState !== 'All')) {
+            {SECTIONS.map((section) => {
+              if (section.items.length === 0) {
                 return null;
               }
 
               return (
-                <section key={zone.key} className="space-y-4">
+                <section key={section.key} className="space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-neutral-200">
                     <div>
                       <div className="flex items-center gap-2.5">
+                        <span className="text-xl">{section.icon}</span>
                         <h2 className="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight font-sans">
-                          {zone.title}
+                          {section.title}
                         </h2>
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          {zone.items.length} {zone.items.length === 1 ? 'Host' : 'Hosts'}
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${section.badgeColor}`}>
+                          {section.items.length} {section.items.length === 1 ? 'Host' : 'Hosts'}
                         </span>
                       </div>
                       <p className="text-xs text-neutral-500 mt-0.5">
-                        {zone.tagline}
+                        {section.tagline}
                       </p>
                     </div>
                   </div>
 
-                  {zone.items.length === 0 ? (
-                    <div className="py-8 px-4 text-center bg-white/70 rounded-2xl border border-dashed border-neutral-200 text-xs text-neutral-400">
-                      Hosts in this zone are currently completing KYC verification. Check back shortly!
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {zone.items.map((guide) => {
-                        const guideName = guide.name || guide.fullName || 'Himalayan Host';
-                        const avatar = guide.profilePicUrl || guide.profileImage;
-                        const isVerified = guide.verified === true || guide.isVerified === true;
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {section.items.map((guide) => {
+                      const guideName = guide.name || guide.fullName || 'Himalayan Host';
+                      const avatar = guide.profilePicUrl || guide.profileImage;
+                      const isVerified = guide.verified === true || guide.isVerified === true;
+                      const effectiveTier = guide.hostTier || (section.key === 'top' ? 'top' : section.key === 'featured' ? 'featured' : 'standard');
 
-                        return (
-                          <div
-                            key={guide.uid}
-                            className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs hover:border-neutral-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-                          >
-                            <div className="space-y-3">
-                              <div className="flex items-start gap-4">
-                                <div className="w-16 h-16 rounded-full bg-guide-skyBlue text-guide-navy font-bold text-lg flex items-center justify-center flex-shrink-0 border-2 border-guide-primary/20 overflow-hidden">
-                                  {avatar ? (
-                                    <img src={avatar} alt={guideName} className="w-full h-full object-cover" />
-                                  ) : (
-                                    <span>{guideName.charAt(0).toUpperCase()}</span>
+                      return (
+                        <div
+                          key={guide.uid}
+                          className="bg-white rounded-2xl border border-neutral-200/80 p-5 shadow-xs hover:border-neutral-300 hover:shadow-md transition-all flex flex-col justify-between space-y-4 relative"
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-start gap-4">
+                              <div className="w-16 h-16 rounded-full bg-guide-skyBlue text-guide-navy font-bold text-lg flex items-center justify-center flex-shrink-0 border-2 border-guide-primary/20 overflow-hidden">
+                                {avatar ? (
+                                  <img src={avatar} alt={guideName} className="w-full h-full object-cover" />
+                                ) : (
+                                  <span>{guideName.charAt(0).toUpperCase()}</span>
+                                )}
+                              </div>
+
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <h3 className="font-bold text-base text-neutral-900 truncate">
+                                    {guideName}
+                                  </h3>
+                                  {isVerified && (
+                                    <span className="p-0.5 rounded-full bg-emerald-100 text-emerald-700" title="Aadhaar / Govt ID Verified">
+                                      <ShieldCheck className="w-3.5 h-3.5" />
+                                    </span>
                                   )}
                                 </div>
 
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <h3 className="font-bold text-base text-neutral-900 truncate">
-                                      {guideName}
-                                    </h3>
-                                    {isVerified && (
-                                      <span className="p-0.5 rounded-full bg-emerald-100 text-emerald-700" title="Aadhaar / Govt ID Verified">
-                                        <ShieldCheck className="w-3.5 h-3.5" />
-                                      </span>
-                                    )}
-                                  </div>
+                                <div className="flex items-center gap-1 text-xs text-neutral-500 mt-0.5">
+                                  <MapPin className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
+                                  <span className="truncate">{guide.city ? `${guide.city}, ` : ''}{guide.state || 'Local Region'}</span>
+                                </div>
 
-                                  <div className="flex items-center gap-1 text-xs text-neutral-500 mt-0.5">
-                                    <MapPin className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
-                                    <span className="truncate">{guide.city ? `${guide.city}, ` : ''}{guide.state || 'Local Region'}</span>
+                                <div className="flex items-center gap-3 mt-1.5 text-xs">
+                                  <div className="flex items-center gap-1 text-amber-500 font-bold">
+                                    <Star className="w-3.5 h-3.5 fill-current" />
+                                    <span>{(guide.rating || 5.0).toFixed(1)}</span>
                                   </div>
-
-                                  <div className="flex items-center gap-3 mt-1.5 text-xs">
-                                    <div className="flex items-center gap-1 text-amber-500 font-bold">
-                                      <Star className="w-3.5 h-3.5 fill-current" />
-                                      <span>{(guide.rating || 5.0).toFixed(1)}</span>
-                                    </div>
-                                    <span className="text-neutral-300">•</span>
-                                    <div className="flex items-center gap-1 text-neutral-600 font-medium">
-                                      <Award className="w-3.5 h-3.5 text-guide-primary" />
-                                      <span>{guide.experienceYears || 2} Yrs Exp</span>
-                                    </div>
+                                  <span className="text-neutral-300">•</span>
+                                  <div className="flex items-center gap-1 text-neutral-600 font-medium">
+                                    <Award className="w-3.5 h-3.5 text-guide-primary" />
+                                    <span>{guide.experienceYears || 2} Yrs Exp</span>
                                   </div>
                                 </div>
+
+                                {/* Tier Pill */}
+                                <div className="mt-2">
+                                  {effectiveTier === 'top' ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                                      🌟 Top Host
+                                    </span>
+                                  ) : effectiveTier === 'featured' ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                      ⭐ Featured Host
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                      🛡️ Verified Host
+                                    </span>
+                                  )}
+                                </div>
                               </div>
+                            </div>
 
                               {guide.bio && (
                                 <p className="text-xs text-neutral-600 line-clamp-2 leading-relaxed">
@@ -337,7 +319,6 @@ export default function VerifiedGuidesPage() {
                         );
                       })}
                     </div>
-                  )}
                 </section>
               );
             })}

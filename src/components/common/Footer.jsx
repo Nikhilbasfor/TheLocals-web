@@ -61,12 +61,14 @@ export default function Footer() {
         {/* Bottom copyright */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-neutral-400 gap-4">
           <p>© {new Date().getFullYear()} The Locals. Local Discovery & Hosts Network. All rights reserved.</p>
-          <div className="flex gap-4">
+          <div className="flex gap-4 items-center">
             <span>Verified Local Hosts</span>
             <span>•</span>
             <span>Razorpay Secure</span>
             <span>•</span>
-            <span>Firebase Synced</span>
+            <Link to="/admin" className="font-bold text-neutral-500 hover:text-neutral-900 underline underline-offset-2">
+              Admin Portal
+            </Link>
           </div>
         </div>
       </div>

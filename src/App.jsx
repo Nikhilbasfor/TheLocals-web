@@ -25,6 +25,9 @@ import CreateEditExperiencePage from './pages/guide/CreateEditExperiencePage';
 import GuideBookingsPage from './pages/guide/GuideBookingsPage';
 import GuideProfilePage from './pages/guide/GuideProfilePage';
 
+// Admin Flow
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+
 // Protected Route Guard for Guide (Any Guide status, e.g. onboarding/verification review)
 function GuideRoute({ children }) {
   const { currentUser } = useAuth();
@@ -81,6 +84,9 @@ function AppRoutes() {
       <Route path="/guide/edit-experience/:id" element={<ApprovedGuideRoute><CreateEditExperiencePage /></ApprovedGuideRoute>} />
       <Route path="/guide/bookings" element={<ApprovedGuideRoute><GuideBookingsPage /></ApprovedGuideRoute>} />
       <Route path="/guide/profile" element={<ApprovedGuideRoute><GuideProfilePage /></ApprovedGuideRoute>} />
+
+      {/* Admin Route */}
+      <Route path="/admin" element={<AdminDashboardPage />} />
 
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/explore" replace />} />

@@ -5,6 +5,7 @@ import {
   doc, 
   query, 
   where,
+  updateDoc,
   onSnapshot 
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -24,6 +25,36 @@ export const userService = {
       }));
       callback(guides);
     }, errorCallback);
+  },
+
+  // Subscribe to all guides for admin management
+  subscribeAllGuidesForAdmin: (callback, errorCallback) => {
+    const q = query(collection(db, 'users'));
+    return onSnapshot(q, (snapshot) => {
+      const allUsers = snapshot.docs.map(d => ({ uid: d.id, ...d.data() }));
+      const guidesOnly = allUsers.filter(u => u.role === 'guide' || u.isGuide || u.userType === 'guide');
+      callback(guidesOnly);
+    }, errorCallback);
+  },
+
+  // Update a host's section allotment: 'top', 'featured', or 'standard'
+  updateHostTier: async (uid, hostTier) => {
+    if (!uid) return;
+    const userRef = doc(db, 'users', uid);
+    await updateDoc(userRef, {
+      hostTier: hostTier, // 'top' | 'featured' | 'standard'
+      updatedAt: Date.now()
+    });
+  },
+
+  // Toggle KYC verification status
+  toggleHostVerification: async (uid, verified) => {
+    if (!uid) return;
+    const userRef = doc(db, 'users', uid);
+    await updateDoc(userRef, {
+      verified: Boolean(verified),
+      updatedAt: Date.now()
+    });
   },
 
   // Get a single guide's public profile by UID or email

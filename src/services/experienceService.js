@@ -255,12 +255,84 @@ export const experienceService = {
     }
   },
 
-  // Delete experience
+  // Delete experience from both collections
   deleteExperience: async (id) => {
+    if (!id) return;
     try {
       await deleteDoc(doc(db, EXPERIENCES_COL, id));
-    } catch {
+    } catch (e) {
+      console.warn("Delete experiences col note:", e);
+    }
+    try {
       await deleteDoc(doc(db, ITINERARIES_COL, id));
+    } catch (e) {
+      console.warn("Delete itineraries col note:", e);
+    }
+  },
+
+  // Admin: Subscribe to all itineraries across all guides (all statuses)
+  subscribeAllItinerariesAdmin: (callback, errorCallback) => {
+    let expList = [];
+    let itinList = [];
+
+    const emitMergedAdmin = () => {
+      const map = new Map();
+      for (const item of expList) {
+        map.set(item.id, item);
+      }
+      for (const item of itinList) {
+        const s = String(item.status || '').trim().toLowerCase();
+        if (s === 'deleted') {
+          map.delete(item.id);
+        } else {
+          map.set(item.id, item);
+        }
+      }
+      const list = Array.from(map.values());
+      list.sort((a, b) => {
+        const tA = new Date(a.updatedAt || a.createdAt || 0).getTime() || 0;
+        const tB = new Date(b.updatedAt || b.createdAt || 0).getTime() || 0;
+        return tB - tA;
+      });
+      callback(list);
+    };
+
+    const unsubExp = onSnapshot(collection(db, EXPERIENCES_COL), (snap) => {
+      expList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      emitMergedAdmin();
+    }, errorCallback);
+
+    const unsubItin = onSnapshot(collection(db, ITINERARIES_COL), (snap) => {
+      itinList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      emitMergedAdmin();
+    }, (err) => {
+      console.warn("Itineraries admin snapshot note:", err);
+      emitMergedAdmin();
+    });
+
+    return () => {
+      unsubExp();
+      unsubItin();
+    };
+  },
+
+  // Admin: Update status of an itinerary
+  updateItineraryStatus: async (id, status, feedback = '') => {
+    const updates = {
+      status,
+      feedback,
+      rejectionReason: feedback,
+      updatedAt: Date.now()
+    };
+    try {
+      await updateDoc(doc(db, EXPERIENCES_COL, id), updates);
+    } catch (e) {
+      console.warn("updateDoc experiences col note:", e);
+    }
+    try {
+      await updateDoc(doc(db, ITINERARIES_COL, id), updates);
+    } catch (e) {
+      console.warn("updateDoc itineraries col note:", e);
     }
   }
 };
