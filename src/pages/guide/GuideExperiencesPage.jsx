@@ -21,7 +21,8 @@ import {
   Calendar,
   MapPin,
   Lock,
-  FileText
+  FileText,
+  Copy
 } from 'lucide-react';
 
 export default function GuideExperiencesPage() {
@@ -31,6 +32,7 @@ export default function GuideExperiencesPage() {
   const [experiences, setExperiences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('approved'); // 'approved' | 'requested' | 'rejected'
+  const [duplicatingId, setDuplicatingId] = useState(null);
 
   useEffect(() => {
     if (!currentUser) {
@@ -77,6 +79,28 @@ export default function GuideExperiencesPage() {
       await experienceService.deleteExperience(id);
     } catch (err) {
       alert("Failed to delete experience: " + err.message);
+    }
+  };
+
+  const handleDuplicate = async (exp) => {
+    try {
+      setDuplicatingId(exp.id);
+      const { id, createdAt, updatedAt, ...rest } = exp;
+      const clonePayload = {
+        ...rest,
+        title: `${exp.title || 'Itinerary'} (Copy)`,
+        status: 'draft',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      const newDoc = await experienceService.createExperience(clonePayload);
+      const newId = newDoc?.id || newDoc;
+      navigate(`/guide/edit-experience/${newId}`);
+    } catch (err) {
+      console.error("Duplicate experience error:", err);
+      alert("Failed to duplicate itinerary: " + err.message);
+    } finally {
+      setDuplicatingId(null);
     }
   };
 
@@ -286,6 +310,20 @@ export default function GuideExperiencesPage() {
                         <span>Preview</span>
                       </Link>
                       <button
+                        type="button"
+                        onClick={() => handleDuplicate(exp)}
+                        disabled={duplicatingId === exp.id}
+                        className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 flex items-center gap-1 ml-2 transition-colors disabled:opacity-50"
+                        title="Duplicate this itinerary to easily create a new one"
+                      >
+                        {duplicatingId === exp.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                        <span>Duplicate</span>
+                      </button>
+                      <button
                         onClick={() => handleDelete(exp.id, exp.title)}
                         className="text-xs font-semibold text-red-500 hover:text-red-700 flex items-center gap-1 ml-2"
                         title="Delete Itinerary"
@@ -304,27 +342,19 @@ export default function GuideExperiencesPage() {
                         <span>Guests</span>
                       </Link>
 
-                      {isApproved ? (
-                        <div
-                          title="Published itineraries are locked to protect confirmed traveller bookings. Contact admin for changes."
-                          className="text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 bg-neutral-100 text-neutral-500 border border-neutral-200 cursor-not-allowed select-none"
-                        >
-                          <Lock className="w-3.5 h-3.5 text-neutral-400" />
-                          <span>Published (Locked)</span>
-                        </div>
-                      ) : (
-                        <Link
-                          to={`/guide/edit-experience/${exp.id}`}
-                          className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${
-                            hasFeedback 
+                      <Link
+                        to={`/guide/edit-experience/${exp.id}`}
+                        className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors ${
+                          isApproved
+                            ? 'bg-guide-headerNavy hover:bg-neutral-800 text-white'
+                            : hasFeedback 
                               ? 'bg-amber-600 hover:bg-amber-700 text-white' 
                               : (isDraft ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-guide-headerNavy hover:bg-black text-white')
-                          }`}
-                        >
-                          <Edit className="w-3.5 h-3.5" />
-                          <span>{hasFeedback ? 'Edit & Resubmit' : (isDraft ? 'Continue Draft' : 'Edit Submission')}</span>
-                        </Link>
-                      )}
+                        }`}
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>{isApproved ? 'Edit Itinerary' : (hasFeedback ? 'Edit & Resubmit' : (isDraft ? 'Continue Draft' : 'Edit Submission'))}</span>
+                      </Link>
                     </div>
                   </div>
 

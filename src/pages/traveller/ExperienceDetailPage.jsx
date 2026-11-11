@@ -334,7 +334,7 @@ export default function ExperienceDetailPage() {
                 About this Expedition
               </h3>
               <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
-                {experience.description || 'Join our guided expedition through scenic ridgelines, alpine meadows, and historic mountain hamlets.'}
+                {experience.description || 'Join our unique and local experiences through scenic ridgelines, alpine meadows, and historic mountain hamlets.'}
               </p>
             </div>
 
@@ -447,6 +447,20 @@ export default function ExperienceDetailPage() {
               </div>
             )}
 
+            {/* Cancellation Policy & Host Terms (Item 2) */}
+            <div className="bg-white p-6 rounded-2xl border border-neutral-200/80 shadow-xs space-y-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                <h3 className="font-bold text-base text-neutral-900 font-sans">
+                  Cancellation Policy & Host Terms
+                </h3>
+              </div>
+              <div className="text-xs text-neutral-700 whitespace-pre-line leading-relaxed bg-neutral-50 p-4 rounded-xl border border-neutral-200">
+                {experience.cancellationPolicy || experience.termsAndConditions || 
+                  "Standard Cancellation Policy:\n• Full refund up to 7 days before experience start date.\n• 50% refund for cancellations between 3 to 6 days prior to departure.\n• Non-refundable within 48 hours as local logistics and stays are committed.\n• Weather and safety: In case of extreme road or trail closures, alternative dates or full travel credit vouchers will be provided."}
+              </div>
+            </div>
+
             {/* Reviews Section */}
             <div className="bg-white p-6 rounded-2xl border border-neutral-200/80 shadow-xs">
               <ReviewSection 
@@ -462,14 +476,41 @@ export default function ExperienceDetailPage() {
           <div className="hidden lg:block lg:col-span-1">
             <div className="sticky top-24 bg-white rounded-3xl p-6 border border-neutral-200 shadow-xl space-y-5">
               <div>
-                <span className="text-xs text-neutral-400 font-medium">Price per Explorer</span>
+                <span className="text-xs text-neutral-400 font-medium">Starting Price</span>
                 <div className="flex items-baseline gap-1 mt-1">
                   <span className="text-3xl font-black text-neutral-900 font-sans">
-                    ₹{Number(experience.price || 0).toLocaleString('en-IN')}
+                    ₹{Number(experience.pricingTiers?.tier1Pax || experience.price || 0).toLocaleString('en-IN')}
                   </span>
                   <span className="text-xs text-neutral-500 font-medium">/ person</span>
                 </div>
               </div>
+
+              {/* Tiered Package Pricing breakdown (Item 6) */}
+              {experience.pricingTiers && (
+                <div className="p-3 rounded-2xl bg-neutral-50 border border-neutral-200/80 space-y-1.5">
+                  <span className="text-[10px] font-extrabold text-neutral-500 uppercase tracking-wider block">
+                    Group Size Rates (Per Person)
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                    <div className="p-2 rounded-xl bg-white border border-neutral-200/70">
+                      <span className="text-[10px] text-neutral-400 block font-semibold">1 Pax (Solo)</span>
+                      <span className="font-bold text-neutral-900">₹{Number(experience.pricingTiers.tier1Pax || experience.price).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-white border border-neutral-200/70">
+                      <span className="text-[10px] text-neutral-400 block font-semibold">2 Pax</span>
+                      <span className="font-bold text-neutral-900">₹{Number(experience.pricingTiers.tier2Pax || experience.pricingTiers.tier1Pax || experience.price).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-white border border-neutral-200/70">
+                      <span className="text-[10px] text-neutral-400 block font-semibold">3–6 Pax</span>
+                      <span className="font-bold text-neutral-900">₹{Number(experience.pricingTiers.tier3To6Pax || experience.pricingTiers.tier2Pax || experience.price).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="p-2 rounded-xl bg-white border border-neutral-200/70">
+                      <span className="text-[10px] text-neutral-400 block font-semibold">6+ Pax</span>
+                      <span className="font-bold text-neutral-900">₹{Number(experience.pricingTiers.tier6PlusPax || experience.pricingTiers.tier3To6Pax || experience.price).toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="p-3.5 rounded-2xl bg-neutral-50 border border-neutral-200/80 space-y-2 text-xs">
                 <div className="flex justify-between text-neutral-600">

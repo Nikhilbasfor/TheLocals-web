@@ -78,6 +78,13 @@ export default function CreateEditExperiencePage() {
   const [state, setState] = useState('');
   const [city, setCity] = useState('');
   const [price, setPrice] = useState('');
+  const [pricingTiers, setPricingTiers] = useState({
+    tier1Pax: '',
+    tier2Pax: '',
+    tier3To6Pax: '',
+    tier6PlusPax: '',
+  });
+  const [cancellationPolicy, setCancellationPolicy] = useState('');
   const [maxGroupSize, setMaxGroupSize] = useState('');
   const [durationDays, setDurationDays] = useState('');
   const [durationNights, setDurationNights] = useState('');
@@ -174,7 +181,24 @@ export default function CreateEditExperiencePage() {
           setCountry(data.country || 'India');
           setState(data.state || '');
           setCity(data.city || '');
-          setPrice(data.price !== undefined && data.price !== null ? data.price : '');
+          const baseP = data.price !== undefined && data.price !== null ? data.price : '';
+          setPrice(baseP);
+          if (data.pricingTiers) {
+            setPricingTiers({
+              tier1Pax: data.pricingTiers.tier1Pax !== undefined && data.pricingTiers.tier1Pax !== null ? data.pricingTiers.tier1Pax : baseP,
+              tier2Pax: data.pricingTiers.tier2Pax ?? '',
+              tier3To6Pax: data.pricingTiers.tier3To6Pax ?? '',
+              tier6PlusPax: data.pricingTiers.tier6PlusPax ?? '',
+            });
+          } else {
+            setPricingTiers({
+              tier1Pax: baseP,
+              tier2Pax: '',
+              tier3To6Pax: '',
+              tier6PlusPax: '',
+            });
+          }
+          setCancellationPolicy(data.cancellationPolicy || data.termsAndConditions || '');
           setMaxGroupSize(data.maxGroupSize !== undefined && data.maxGroupSize !== null ? data.maxGroupSize : '');
           setDurationDays(data.durationDays !== undefined && data.durationDays !== null ? data.durationDays : '');
           setDurationNights(data.durationNights !== undefined && data.durationNights !== null ? data.durationNights : '');
@@ -421,7 +445,7 @@ export default function CreateEditExperiencePage() {
     }
   };
 
-  const isPublishedLocked = isEditing && (existingStatus === 'approved' || existingStatus === 'published' || existingStatus === 'active');
+  const isLivePublished = isEditing && (existingStatus === 'approved' || existingStatus === 'published' || existingStatus === 'active');
 
   // Save as Draft (Unpublished)
   const handleSaveDraft = async (e) => {
@@ -437,6 +461,7 @@ export default function CreateEditExperiencePage() {
 
     setIsSubmitting(true);
     try {
+      const effectivePrice = Number(pricingTiers.tier1Pax) || Number(price) || 0;
       const payload = {
         title: title.trim(),
         description: description.trim(),
@@ -444,7 +469,14 @@ export default function CreateEditExperiencePage() {
         country: country || 'India',
         state: state.trim(),
         city: city.trim(),
-        price: Number(price) || 0,
+        price: effectivePrice,
+        pricingTiers: {
+          tier1Pax: Number(pricingTiers.tier1Pax) || effectivePrice,
+          tier2Pax: Number(pricingTiers.tier2Pax) || Number(pricingTiers.tier1Pax) || effectivePrice,
+          tier3To6Pax: Number(pricingTiers.tier3To6Pax) || Number(pricingTiers.tier2Pax) || effectivePrice,
+          tier6PlusPax: Number(pricingTiers.tier6PlusPax) || Number(pricingTiers.tier3To6Pax) || effectivePrice,
+        },
+        cancellationPolicy: cancellationPolicy.trim(),
         maxGroupSize: Number(maxGroupSize) || 10,
         durationDays: Number(durationDays) || (days.length > 0 ? days.length : 1),
         durationNights: Number(durationNights) || 0,
@@ -485,16 +517,11 @@ export default function CreateEditExperiencePage() {
     }
   };
 
-  // Submit & Save for Approval
+  // Submit & Save for Approval or Update Live
   const handleSaveExperience = async (e) => {
     e?.preventDefault();
     if (!currentUser) {
       alert("Please sign in as a host.");
-      return;
-    }
-
-    if (isPublishedLocked) {
-      alert("Published itineraries are active and locked to protect confirmed bookings. Please contact admin support for changes.");
       return;
     }
 
@@ -515,6 +542,9 @@ export default function CreateEditExperiencePage() {
 
     setIsSubmitting(true);
     try {
+      const effectivePrice = Number(pricingTiers.tier1Pax) || Number(price) || 0;
+      const targetStatus = isLivePublished ? existingStatus : 'pending';
+
       const payload = {
         title: title.trim(),
         description: description.trim(),
@@ -522,7 +552,14 @@ export default function CreateEditExperiencePage() {
         country: country || 'India',
         state: state.trim(),
         city: city.trim(),
-        price: Number(price) || 0,
+        price: effectivePrice,
+        pricingTiers: {
+          tier1Pax: Number(pricingTiers.tier1Pax) || effectivePrice,
+          tier2Pax: Number(pricingTiers.tier2Pax) || Number(pricingTiers.tier1Pax) || effectivePrice,
+          tier3To6Pax: Number(pricingTiers.tier3To6Pax) || Number(pricingTiers.tier2Pax) || effectivePrice,
+          tier6PlusPax: Number(pricingTiers.tier6PlusPax) || Number(pricingTiers.tier3To6Pax) || effectivePrice,
+        },
+        cancellationPolicy: cancellationPolicy.trim(),
         maxGroupSize: Number(maxGroupSize) || 10,
         durationDays: Number(durationDays) || (days.length > 0 ? days.length : 1),
         durationNights: Number(durationNights) || 0,
@@ -544,7 +581,7 @@ export default function CreateEditExperiencePage() {
         guideImage: userProfile?.profilePicUrl || currentUser.photoURL || '',
         guideExperienceYears: userProfile?.experienceYears || 2,
         guidePhone: userProfile?.phone || '',
-        status: 'pending'
+        status: targetStatus
       };
 
       if (isEditing) {
@@ -553,7 +590,11 @@ export default function CreateEditExperiencePage() {
         await experienceService.createExperience(payload);
       }
 
-      alert("Itinerary submitted to admin for approval!");
+      if (isLivePublished) {
+        alert("Live itinerary updated successfully!");
+      } else {
+        alert("Itinerary submitted to admin for approval!");
+      }
       navigate('/guide/experiences');
     } catch (err) {
       console.error("Save experience error:", err);
@@ -592,64 +633,52 @@ export default function CreateEditExperiencePage() {
                 THE LOCALS · ITINERARY STUDIO
               </span>
               <h1 className="text-xl sm:text-2xl font-black font-sans text-neutral-900">
-                {isPublishedLocked 
-                  ? 'View Published Itinerary' 
+                {isLivePublished 
+                  ? 'Edit Published Itinerary' 
                   : (isEditing ? 'Edit Experience Itinerary' : 'Create New Experience')}
               </h1>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {isPublishedLocked ? (
-              <div 
-                title="Published itineraries are locked to protect confirmed traveller bookings. Contact admin support for changes."
-                className="px-4 py-2 rounded-xl bg-neutral-100 text-neutral-500 font-bold text-xs flex items-center gap-1.5 border border-neutral-300 cursor-not-allowed select-none"
-              >
-                <Lock className="w-3.5 h-3.5 text-neutral-400" />
-                <span>Published (Locked)</span>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleSaveDraft}
-                  disabled={isSubmitting}
-                  className="px-4 py-2 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 transition-colors"
-                >
-                  <Bookmark className="w-3.5 h-3.5 text-neutral-500" />
-                  <span>Save Draft</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveExperience}
-                  disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition-colors"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Submitting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Submit for Approval</span>
-                    </>
-                  )}
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 transition-colors"
+            >
+              <Bookmark className="w-3.5 h-3.5 text-neutral-500" />
+              <span>Save Draft</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveExperience}
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition-colors"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isLivePublished ? 'Update Live Itinerary' : 'Submit for Approval'}</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Published Lock Notice Banner */}
-        {isPublishedLocked && (
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 flex items-start gap-3 shadow-xs">
-            <Lock className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+        {/* Live Itinerary Notice Banner */}
+        {isLivePublished && (
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 flex items-start gap-3 shadow-xs">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
             <div>
-              <h4 className="text-sm font-bold">This Itinerary is Published & Live</h4>
-              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
-                To protect confirmed bookings and date schedules for travellers, hosts cannot modify published itineraries directly. You can view all information in read-only mode below. For any emergency updates or date changes, please contact admin support.
+              <h4 className="text-sm font-bold">Editing Live Published Itinerary</h4>
+              <p className="text-xs text-emerald-800 mt-1 leading-relaxed">
+                This itinerary is currently active and discoverable on The Locals. Any changes you save here will immediately update your live listing.
               </p>
             </div>
           </div>
@@ -741,23 +770,9 @@ export default function CreateEditExperiencePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
               <div>
-                <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">Base Price (₹ / Person) *</label>
-                <input
-                  type="number"
-                  required
-                  min="0"
-                  step="any"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="e.g. 5000"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs font-semibold bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">Group Size Limit</label>
+                <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">Group Size Limit *</label>
                 <input
                   type="number"
                   min="1"
@@ -770,7 +785,7 @@ export default function CreateEditExperiencePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">Duration Days</label>
+                <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">Duration Days *</label>
                 <input
                   type="number"
                   min="1"
@@ -791,6 +806,97 @@ export default function CreateEditExperiencePage() {
                   placeholder="e.g. 4"
                   className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs font-semibold bg-white"
                 />
+              </div>
+            </div>
+
+            {/* Multiple Tiered Pricing (Item 6) */}
+            <div className="pt-4 border-t border-neutral-100 space-y-2">
+              <div>
+                <label className="block text-xs font-bold uppercase text-neutral-800">
+                  Tiered Package Pricing (₹ Per Person) *
+                </label>
+                <p className="text-[11px] text-neutral-500">
+                  Set per-person pricing tiers based on group size. The 1 Pax price acts as the default base price.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-neutral-50 p-3.5 rounded-2xl border border-neutral-200">
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Solo (1 Pax) *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2 text-xs text-neutral-400 font-bold">₹</span>
+                    <input
+                      type="number"
+                      required
+                      min="0"
+                      value={pricingTiers.tier1Pax !== '' ? pricingTiers.tier1Pax : price}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setPrice(val);
+                        setPricingTiers(prev => ({ ...prev, tier1Pax: val }));
+                      }}
+                      placeholder="e.g. 6000"
+                      className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-neutral-300 text-xs font-semibold bg-white"
+                    />
+                  </div>
+                  <span className="text-[10px] text-neutral-400 mt-0.5 block">per person</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Couple / 2 Pax
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2 text-xs text-neutral-400 font-bold">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pricingTiers.tier2Pax}
+                      onChange={(e) => setPricingTiers(prev => ({ ...prev, tier2Pax: e.target.value }))}
+                      placeholder={price || "e.g. 5500"}
+                      className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-neutral-300 text-xs font-semibold bg-white"
+                    />
+                  </div>
+                  <span className="text-[10px] text-neutral-400 mt-0.5 block">per person</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Small Group (3–6 Pax)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2 text-xs text-neutral-400 font-bold">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pricingTiers.tier3To6Pax}
+                      onChange={(e) => setPricingTiers(prev => ({ ...prev, tier3To6Pax: e.target.value }))}
+                      placeholder={price || "e.g. 4800"}
+                      className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-neutral-300 text-xs font-semibold bg-white"
+                    />
+                  </div>
+                  <span className="text-[10px] text-neutral-400 mt-0.5 block">per person</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-neutral-700 mb-1">
+                    Group (6+ Pax)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-2.5 top-2 text-xs text-neutral-400 font-bold">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pricingTiers.tier6PlusPax}
+                      onChange={(e) => setPricingTiers(prev => ({ ...prev, tier6PlusPax: e.target.value }))}
+                      placeholder={price || "e.g. 4200"}
+                      className="w-full pl-6 pr-2 py-1.5 rounded-xl border border-neutral-300 text-xs font-semibold bg-white"
+                    />
+                  </div>
+                  <span className="text-[10px] text-neutral-400 mt-0.5 block">per person</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1532,6 +1638,74 @@ export default function CreateEditExperiencePage() {
             </div>
           </div>
 
+          {/* Section 6: Cancellation Policy & Host Terms (Item 2) */}
+          <div className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+              <div>
+                <span className="text-[10px] font-bold text-guide-navy uppercase tracking-wider block">
+                  BOOKING CONDITIONS
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 font-sans">
+                  Cancellation Policy & Host Terms
+                </h3>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Specify your cancellation policy, refund conditions, and terms for travellers (recommended 200–300 words).
+                </p>
+              </div>
+
+              {/* Word Count Badge */}
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full border ${
+                  cancellationPolicy.trim().split(/\s+/).filter(Boolean).length >= 150 && cancellationPolicy.trim().split(/\s+/).filter(Boolean).length <= 350
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-neutral-50 text-neutral-600 border-neutral-200'
+                }`}>
+                  {cancellationPolicy.trim() ? cancellationPolicy.trim().split(/\s+/).filter(Boolean).length : 0} / 200–300 words
+                </span>
+              </div>
+            </div>
+
+            {/* Quick Template Fillers */}
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-[11px] text-neutral-400 font-semibold">Quick Templates:</span>
+              <button
+                type="button"
+                onClick={() => setCancellationPolicy(
+                  "Cancellation & Refund Policy:\n1. Cancellations made 7 or more days prior to the experience start date will receive a 100% full refund minus banking processing fees.\n2. Cancellations made between 3 to 6 days before the trip date will be eligible for a 50% refund, or can be rescheduled to a future date within 6 months at no extra penalty.\n3. Cancellations made within 48 hours of departure or no-shows are non-refundable, as homestays, porters, and trail logistics are already committed.\n4. Weather & Natural Hazards: In the event of extreme weather, landslides, or governmental trail closures, the host will offer safe alternative routes or credit vouchers for the full amount."
+                )}
+                className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-semibold transition-colors"
+              >
+                Standard (7-Day Free)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCancellationPolicy(
+                  "Expedition Cancellation & Safety Terms:\n1. Full refund available if cancelled up to 14 days before the trek start date. A 10% administrative charge applies.\n2. 50% refund for cancellations between 7 and 13 days prior to departure.\n3. No refund for cancellations within 7 days of the expedition start date due to advance permits, high-altitude rations, and mule bookings.\n4. Travellers are advised to possess adequate personal travel insurance covering emergency high-altitude evacuation.\n5. The host and lead guide reserve the right to alter itineraries or decline continuation for guests showing acute altitude sickness or violating eco-regulations."
+                )}
+                className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-semibold transition-colors"
+              >
+                Strict (High-Altitude Trek)
+              </button>
+              <button
+                type="button"
+                onClick={() => setCancellationPolicy(
+                  "Flexible Experience Terms:\n1. Cancel up to 48 hours before the experience starts for a 100% refund.\n2. For cancellations within 48 hours, 50% refund or free date change.\n3. Children below 6 join free with parents.\n4. Local customs, sacred grove preservation, and homestay cultural etiquettes must be respected by all participants at all times."
+                )}
+                className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-semibold transition-colors"
+              >
+                Flexible (Cultural / Day Experience)
+              </button>
+            </div>
+
+            <textarea
+              rows={6}
+              value={cancellationPolicy}
+              onChange={(e) => setCancellationPolicy(e.target.value)}
+              placeholder="State your cancellation guidelines, refund timelines, weather contingency policy, and any specific terms for travellers on this itinerary (200-300 words recommended)..."
+              className="w-full px-4 py-3 rounded-2xl border border-neutral-200 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-guide-primary bg-white text-neutral-800 placeholder:text-neutral-400 font-sans"
+            />
+          </div>
+
           {/* Bottom Save Action */}
           <div className="flex justify-end items-center gap-3 pt-4">
             <button
@@ -1542,44 +1716,37 @@ export default function CreateEditExperiencePage() {
               Cancel
             </button>
 
-            {isPublishedLocked ? (
-              <div 
-                title="Published itineraries are locked to protect confirmed traveller bookings. Contact admin support for changes."
-                className="px-6 py-3 rounded-xl bg-neutral-100 text-neutral-500 font-bold text-xs flex items-center gap-2 border border-neutral-300 cursor-not-allowed select-none"
-              >
-                <Lock className="w-4 h-4 text-neutral-400" />
-                <span>Published & Active (Locked - Read Only)</span>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleSaveDraft}
-                  disabled={isSubmitting}
-                  className="px-6 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-2 shadow-2xs disabled:opacity-50 transition-colors"
-                >
-                  <Bookmark className="w-4 h-4 text-neutral-500" />
-                  <span>Save as Draft</span>
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-8 py-3 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-2 shadow-lg disabled:opacity-50 transition-colors"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Submitting...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4" />
-                      <span>{isEditing && existingStatus === 'changes_requested' ? 'Resubmit to Admin' : 'Submit Itinerary to Admin'}</span>
-                    </>
-                  )}
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              disabled={isSubmitting}
+              className="px-6 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-2 shadow-2xs disabled:opacity-50 transition-colors"
+            >
+              <Bookmark className="w-4 h-4 text-neutral-500" />
+              <span>Save as Draft</span>
+            </button>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-8 py-3 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-2 shadow-lg disabled:opacity-50 transition-colors"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  <span>
+                    {isLivePublished 
+                      ? 'Update Live Itinerary' 
+                      : (isEditing && existingStatus === 'changes_requested' ? 'Resubmit to Admin' : 'Submit Itinerary to Admin')}
+                  </span>
+                </>
+              )}
+            </button>
           </div>
 
         </form>

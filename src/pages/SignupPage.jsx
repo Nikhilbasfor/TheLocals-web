@@ -54,14 +54,10 @@ export default function SignupPage() {
     }
   }, [roleParam, setRole]);
 
-  // Method Switcher: 'otp' (verify phone first) vs 'email' (verify email & attach phone)
-  const [signupMethod, setSignupMethod] = useState('otp');
-
   // Common Profile Fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [hostType, setHostType] = useState('individual'); // 'individual' or 'organisation'
   const [country, setCountry] = useState('India');
   const [countryCode, setCountryCode] = useState('+91');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -237,6 +233,7 @@ export default function SignupPage() {
         phone: verifiedPhoneUser.phoneNumber || fullPhoneNumber,
         country,
         role: activeRole,
+        hostType: isGuide ? hostType : 'individual',
         state,
         city: finalCity,
         experienceYears,
@@ -247,60 +244,6 @@ export default function SignupPage() {
     } catch (err) {
       console.error("Phone registration error:", err);
       setError(err.message || "Failed to create account.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // 4. Email & Password Registration (Mandatory Mobile Number)
-  const handleEmailSignupSubmit = async (e) => {
-    e.preventDefault();
-    if (!name || name.trim().length < 2) {
-      setError("Please enter your full legal name.");
-      return;
-    }
-    if (!email || !email.includes('@')) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    if (!password || password.length < 6) {
-      setError("Password must be at least 6 characters long.");
-      return;
-    }
-    if (!phoneNumber || phoneNumber.trim().length < 6) {
-      setError("Mobile number is required so your account has both email and number attached.");
-      return;
-    }
-
-    const clean = phoneNumber.trim().replace(/\D/g, '');
-    const fullPhoneNumber = `${countryCode}${clean}`;
-    const finalCity = isCustomCity ? customCity.trim() : (city || (availableCities[0] || 'Base Town'));
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      await signup({
-        name: name.trim(),
-        email: email.trim().toLowerCase(),
-        password,
-        phone: fullPhoneNumber,
-        country,
-        role: activeRole,
-        state,
-        city: finalCity,
-        experienceYears,
-        bio: bio.trim(),
-      });
-
-      handleNavigationAfterSignup();
-    } catch (err) {
-      console.error("Email signup error:", err);
-      let msg = err.message || "Failed to create account.";
-      if (err.code === 'auth/email-already-in-use') {
-        msg = "This email address is already in use. Please sign in instead.";
-      }
-      setError(msg);
     } finally {
       setIsLoading(false);
     }
@@ -407,30 +350,11 @@ export default function SignupPage() {
             <div className="flex-1 border-t border-white/10"></div>
           </div>
 
-          {/* Method Tabs: OTP First vs Email & Password */}
-          <div className="flex border-b border-white/10 mb-4 pb-2 text-xs font-bold justify-center gap-6">
-            <button
-              type="button"
-              onClick={() => { setSignupMethod('otp'); setError(null); }}
-              className={`pb-1 transition-all ${
-                signupMethod === 'otp' 
-                  ? isGuide ? 'text-emerald-400 border-b-2 border-emerald-400 font-bold' : 'text-sky-400 border-b-2 border-sky-400 font-bold' 
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Verify via Mobile & OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => { setSignupMethod('email'); setError(null); }}
-              className={`pb-1 transition-all ${
-                signupMethod === 'email' 
-                  ? isGuide ? 'text-emerald-400 border-b-2 border-emerald-400 font-bold' : 'text-sky-400 border-b-2 border-sky-400 font-bold' 
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Email & Password
-            </button>
+          {/* Divider */}
+          <div className="flex items-center my-4">
+            <div className="flex-1 border-t border-white/10"></div>
+            <span className="px-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold">Or register with mobile OTP</span>
+            <div className="flex-1 border-t border-white/10"></div>
           </div>
 
           {/* Error Message */}
@@ -441,9 +365,8 @@ export default function SignupPage() {
             </div>
           )}
 
-          {/* ================= OPTION 1: MOBILE & OTP SIGNUP ================= */}
-          {signupMethod === 'otp' && (
-            <div>
+          {/* ================= MOBILE & OTP SIGNUP ================= */}
+          <div>
               {otpStep === 1 ? (
                 /* Step 1: Phone Entry & Verification */
                 <form onSubmit={handleVerifyOtpAndProceed} className="space-y-4">
@@ -574,6 +497,41 @@ export default function SignupPage() {
                     <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
                     <span>Phone verified: <strong>{verifiedPhoneUser?.phoneNumber || `${countryCode} ${phoneNumber}`}</strong></span>
                   </div>
+
+                  {/* Host Type Selection (Item 5) */}
+                  {isGuide && (
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1.5">
+                        Host Category / Type *
+                      </label>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setHostType('individual')}
+                          className={`p-3 rounded-xl border text-left transition-all ${
+                            hostType === 'individual'
+                              ? 'bg-emerald-500/25 border-emerald-400 text-white'
+                              : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
+                          }`}
+                        >
+                          <span className="text-xs font-bold block text-white">Individual Host</span>
+                          <span className="text-[10px] text-white/60 block mt-0.5">Independent local guide</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setHostType('organisation')}
+                          className={`p-3 rounded-xl border text-left transition-all ${
+                            hostType === 'organisation'
+                              ? 'bg-emerald-500/25 border-emerald-400 text-white'
+                              : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'
+                          }`}
+                        >
+                          <span className="text-xs font-bold block text-white">Organisation</span>
+                          <span className="text-[10px] text-white/60 block mt-0.5">Agency or local collective</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Full Name */}
                   <div>
@@ -752,247 +710,6 @@ export default function SignupPage() {
                 </form>
               )}
             </div>
-          )}
-
-          {/* ================= OPTION 2: EMAIL & PASSWORD SIGNUP ================= */}
-          {signupMethod === 'email' && (
-            <form onSubmit={handleEmailSignupSubmit} className="space-y-4">
-              
-              {/* Full Name */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                  Full Legal Name *
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Tenzing Norgay"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                </div>
-              </div>
-
-              {/* Email Address */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                  Email Address *
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your.email@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                  Password * (min 6 characters)
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3 text-white/40 hover:text-white/80 transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* MANDATORY Mobile Number with Country Code Dropdown */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                  Mobile Number (Tied to Account) *
-                </label>
-                <div className="flex gap-2">
-                  <select
-                    value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value)}
-                    className="w-28 px-2 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  >
-                    {COUNTRY_LIST.map((c) => (
-                      <option key={c.dialCode + c.code} value={c.dialCode} className="bg-neutral-900 text-white">
-                        {c.flag} {c.dialCode}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="relative flex-1">
-                    <Phone className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
-                    <input
-                      type="tel"
-                      required
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="98765 43210"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Country Selector */}
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                  Country *
-                </label>
-                <select
-                  value={country}
-                  onChange={(e) => {
-                    const newCountry = e.target.value;
-                    setCountry(newCountry);
-                    const matched = COUNTRY_LIST.find((c) => c.name === newCountry);
-                    if (matched) setCountryCode(matched.dialCode);
-                    if (newCountry === 'India') setState('Uttarakhand');
-                    else if (newCountry === 'Nepal') setState(NEPAL_REGIONS[0]);
-                    else if (newCountry === 'Bhutan') setState(BHUTAN_REGIONS[0]);
-                  }}
-                  className="w-full px-3 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                >
-                  {COUNTRY_LIST.map((c) => (
-                    <option key={c.name} value={c.name} className="bg-neutral-900 text-white">
-                      {c.flag} {c.name} ({c.dialCode})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* State & City */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                    State / Region *
-                  </label>
-                  <select
-                    value={state}
-                    onChange={(e) => {
-                      const newState = e.target.value;
-                      setState(newState);
-                      const cities = STATE_CITIES_MAP[newState] || [];
-                      if (cities.length > 0) {
-                        setCity(cities[0]);
-                        setIsCustomCity(false);
-                      } else {
-                        setIsCustomCity(true);
-                      }
-                    }}
-                    className="w-full px-3 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  >
-                    {availableStates.map((s) => (
-                      <option key={s} value={s} className="bg-neutral-900 text-white">{s}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                    City / Base Town *
-                  </label>
-                  {!isCustomCity && availableCities.length > 0 ? (
-                    <select
-                      value={city || availableCities[0]}
-                      onChange={(e) => {
-                        if (e.target.value === '__OTHER__') {
-                          setIsCustomCity(true);
-                          setCustomCity('');
-                        } else {
-                          setCity(e.target.value);
-                        }
-                      }}
-                      className="w-full px-3 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                    >
-                      {availableCities.map((c) => (
-                        <option key={c} value={c} className="bg-neutral-900 text-white">{c}</option>
-                      ))}
-                      <option value="__OTHER__" className="bg-neutral-900 text-emerald-400 font-bold">+ Other Base Town</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      value={customCity}
-                      onChange={(e) => setCustomCity(e.target.value)}
-                      placeholder="e.g. Manali, Rishikesh"
-                      className="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Guide Specific Inputs */}
-              {isGuide && (
-                <div className="space-y-3 pt-1 border-t border-white/10">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                      Years of Guiding Experience
-                    </label>
-                    <div className="relative">
-                      <Award className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
-                      <input
-                        type="number"
-                        min="0"
-                        max="40"
-                        value={experienceYears}
-                        onChange={(e) => setExperienceYears(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                      Brief Bio / Roots in the Homeland
-                    </label>
-                    <textarea
-                      rows="2"
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="Tell explorers about your roots and the local trails you guide..."
-                      className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-lg mt-3 ${
-                  isGuide
-                    ? 'bg-[#00C070] hover:bg-[#059669] text-white shadow-emerald-900/30'
-                    : 'bg-[#0094F7] hover:bg-[#0284C7] text-white shadow-sky-900/30'
-                }`}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Creating Account...</span>
-                  </>
-                ) : (
-                  <span>{isGuide ? 'Create GUIDE Account' : 'Create TRAVELLER Account'}</span>
-                )}
-              </button>
-            </form>
-          )}
 
           {/* Switch to Login */}
           <div className="mt-5 text-center text-xs text-slate-400">

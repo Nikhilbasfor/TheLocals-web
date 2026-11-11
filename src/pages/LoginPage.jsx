@@ -481,36 +481,10 @@ export default function LoginPage() {
           </button>
 
           {/* Divider */}
-          <div className="flex items-center my-3">
+          <div className="flex items-center my-4">
             <div className="flex-1 border-t border-white/10"></div>
-            <span className="px-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold">Or continue with</span>
+            <span className="px-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold">Or sign in with mobile OTP</span>
             <div className="flex-1 border-t border-white/10"></div>
-          </div>
-
-          {/* Auth Method Switcher (OTP vs Email) */}
-          <div className="flex border-b border-white/10 mb-4 pb-2 text-xs font-bold justify-center gap-6">
-            <button
-              type="button"
-              onClick={() => { setAuthMode('otp'); setError(null); }}
-              className={`pb-1 transition-all ${
-                authMode === 'otp' 
-                  ? isGuide ? 'text-emerald-400 border-b-2 border-emerald-400 font-bold' : 'text-sky-400 border-b-2 border-sky-400 font-bold' 
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Mobile & OTP
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAuthMode('email'); setError(null); }}
-              className={`pb-1 transition-all ${
-                authMode === 'email' 
-                  ? isGuide ? 'text-emerald-400 border-b-2 border-emerald-400 font-bold' : 'text-sky-400 border-b-2 border-sky-400 font-bold' 
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Email & Password
-            </button>
           </div>
 
           {/* Error Banner */}
@@ -521,289 +495,129 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* MODE 1: OTP AUTHENTICATION */}
-          {authMode === 'otp' && (
-            <form onSubmit={handleVerifyOtpAndLogin} className="space-y-3.5">
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                  Mobile Number
-                </label>
-                <div className="flex gap-2">
-                  <select
-                    value={countryCode}
-                    onChange={(e) => setCountryCode(e.target.value)}
-                    disabled={otpSent}
-                    className="w-24 px-2 py-2.5 rounded-xl bg-[#1E293B] border border-slate-700/80 text-white text-xs font-bold focus:outline-none focus:ring-1 focus:ring-emerald-400"
-                  >
-                    {COUNTRY_LIST.map((c) => (
-                      <option key={c.dialCode + c.code} value={c.dialCode}>
-                        {c.flag} {c.dialCode}
-                      </option>
-                    ))}
-                  </select>
-
-                  <div className="relative flex-1">
-                    <Phone className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
-                    <input
-                      type="tel"
-                      required
-                      disabled={otpSent}
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      placeholder="98765 43210"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1E293B]/80 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-400"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {!otpSent ? (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={otpSending}
-                  className={`w-full py-3 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-lg mt-2 ${
-                    isGuide
-                      ? 'bg-[#00C070] hover:bg-[#059669] text-white shadow-emerald-900/30'
-                      : 'bg-[#0094F7] hover:bg-[#0284C7] text-white shadow-sky-900/30'
-                  }`}
+          {/* MOBILE NUMBER & SMS OTP AUTHENTICATION */}
+          <form onSubmit={handleVerifyOtpAndLogin} className="space-y-3.5">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                Mobile Number
+              </label>
+              <div className="flex gap-2">
+                <select
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  disabled={otpSent}
+                  className="w-24 px-2 py-2.5 rounded-xl bg-[#1E293B] border border-slate-700/80 text-white text-xs font-bold focus:outline-none focus:ring-1 focus:ring-emerald-400"
                 >
-                  {otpSending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Sending OTP...</span>
-                    </>
-                  ) : (
-                    <span>Send Verification OTP</span>
-                  )}
-                </button>
-              ) : (
-                <div className="space-y-3.5 animate-in fade-in duration-200">
-                  {/* Clean text with check icon */}
-                  <div className="flex items-center gap-2 py-1 px-0.5 text-xs text-white/90 font-medium">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                    <span>OTP sent to {countryCode} {phoneNumber}</span>
-                  </div>
+                  {COUNTRY_LIST.map((c) => (
+                    <option key={c.dialCode + c.code} value={c.dialCode}>
+                      {c.flag} {c.dialCode}
+                    </option>
+                  ))}
+                </select>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                      Enter 6-Digit OTP Code
-                    </label>
-                    <div className="relative">
-                      <KeyRound className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
-                      <input
-                        type="text"
-                        maxLength="6"
-                        required
-                        value={enteredOtp}
-                        onChange={(e) => setEnteredOtp(e.target.value)}
-                        placeholder="Type OTP here"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1E293B]/90 border border-slate-700 text-white placeholder-slate-400 text-center tracking-widest font-mono text-lg focus:outline-none focus:ring-1 focus:ring-emerald-400"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => { setOtpSent(false); setEnteredOtp(''); }}
-                      className="px-3.5 py-2.5 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
-                    >
-                      Change Number
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className={`flex-1 py-3 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-lg ${
-                        isGuide
-                          ? 'bg-[#00C070] hover:bg-[#059669] text-white shadow-emerald-900/30'
-                          : 'bg-[#0094F7] hover:bg-[#0284C7] text-white shadow-sky-900/30'
-                      }`}
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Verifying...</span>
-                        </>
-                      ) : (
-                        <span>Verify & Sign In</span>
-                      )}
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={otpSending}
-                    onClick={handleSendOtp}
-                    className="w-full py-1 text-center text-xs font-semibold text-slate-400 hover:text-white transition"
-                  >
-                    {otpSending ? 'Sending New OTP...' : 'Resend Verification SMS OTP'}
-                  </button>
-                </div>
-              )}
-
-              {/* Invisible Recaptcha Container */}
-              <div id="recaptcha-container"></div>
-            </form>
-          )}
-
-          {/* MODE 2: EMAIL & SMART ATTACHED MOBILE CHECK */}
-          {authMode === 'email' && (
-            <form onSubmit={handleEmailSubmit} className="space-y-3.5">
-              <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
+                <div className="relative flex-1">
+                  <Phone className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
                   <input
-                    type="email"
+                    type="tel"
                     required
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (emailLookupResult) setEmailLookupResult(null);
-                    }}
-                    placeholder="your.email@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1E293B]/80 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
+                    disabled={otpSent}
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="98765 43210"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1E293B]/80 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-400"
                   />
                 </div>
               </div>
+            </div>
 
-              <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                    Password <span className="text-slate-400 font-normal lowercase">(optional if registered via OTP)</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowForgotModal(true)}
-                    className={`text-[11px] ${isGuide ? 'text-emerald-400 hover:text-emerald-300' : 'text-sky-400 hover:text-sky-300'} transition-colors`}
-                  >
-                    Forgot?
-                  </button>
-                </div>
-                <div className="relative">
-                  <Lock className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (emailLookupResult) setEmailLookupResult(null);
-                    }}
-                    placeholder="•••••••• (leave empty to verify by OTP)"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#1E293B]/80 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3 text-slate-400 hover:text-white transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* SMART RESULT CARD 1: ACCOUNT FOUND (REGISTERED VIA PHONE & OTP) */}
-              {emailLookupResult?.found === true && (
-                <div className="p-4 rounded-2xl bg-emerald-950/70 border border-emerald-500/50 text-white space-y-3 animate-in fade-in duration-200 shadow-xl">
-                  <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                    <span>Account Found!</span>
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {emailLookupResult.phone ? (
-                      <>
-                        This account is registered with mobile number{' '}
-                        <strong className="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded">
-                          {maskPhoneNumber(emailLookupResult.phone)}
-                        </strong>. Since it was created using OTP, please verify via mobile to open your account.
-                      </>
-                    ) : (
-                      <>
-                        An account exists for <strong>{emailLookupResult.email}</strong>.
-                      </>
-                    )}
-                  </p>
-
-                  {emailLookupResult.phone && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenWithPhoneOtp(emailLookupResult.phone)}
-                      className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs text-white transition-all shadow-md flex items-center justify-center gap-2 ${
-                        isGuide ? 'bg-[#00C070] hover:bg-[#059669]' : 'bg-[#0094F7] hover:bg-[#0284C7]'
-                      }`}
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Open Account with OTP ({maskPhoneNumber(emailLookupResult.phone)})</span>
-                    </button>
-                  )}
-
-                  <div className="pt-2 border-t border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] text-slate-400">
-                    <span>Prefer email password?</span>
-                    <button
-                      type="button"
-                      disabled={resetLoading}
-                      onClick={async () => {
-                        try {
-                          await sendPasswordResetEmail(auth, emailLookupResult.email);
-                          alert(`Password setup link sent to ${emailLookupResult.email}! Please check your inbox.`);
-                        } catch (e) {
-                          alert(e.message || "Failed to send setup link.");
-                        }
-                      }}
-                      className="text-emerald-400 hover:text-emerald-300 font-bold underline text-left"
-                    >
-                      Send Set Password Link
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* SMART RESULT CARD 2: ACCOUNT NOT CREATED */}
-              {emailLookupResult?.found === false && (
-                <div className="p-4 rounded-2xl bg-amber-950/70 border border-amber-500/50 text-white space-y-3 animate-in fade-in duration-200 shadow-xl">
-                  <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-                    <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0" />
-                    <span>Account Not Created</span>
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    No account was found for <strong className="text-white">{emailLookupResult.email}</strong>. Please create an account using your mobile number and OTP.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/signup?role=${activeRole}`)}
-                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-md flex items-center justify-center gap-2"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>Create Account with Mobile & OTP</span>
-                  </button>
-                </div>
-              )}
-
+            {!otpSent ? (
               <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-lg mt-2 ${
+                type="button"
+                onClick={handleSendOtp}
+                disabled={otpSending}
+                className={`w-full py-3 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-lg mt-2 ${
                   isGuide
                     ? 'bg-[#00C070] hover:bg-[#059669] text-white shadow-emerald-900/30'
                     : 'bg-[#0094F7] hover:bg-[#0284C7] text-white shadow-sky-900/30'
                 }`}
               >
-                {isLoading ? (
+                {otpSending ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Checking Account...</span>
+                    <span>Sending OTP...</span>
                   </>
                 ) : (
-                  <span>
-                    {password ? (isGuide ? 'Sign In as GUIDE' : 'Sign In as TRAVELLER') : 'Check Account & Sign In'}
-                  </span>
+                  <span>Send Verification OTP</span>
                 )}
               </button>
-            </form>
-          )}
+            ) : (
+              <div className="space-y-3.5 animate-in fade-in duration-200">
+                {/* Clean text with check icon */}
+                <div className="flex items-center gap-2 py-1 px-0.5 text-xs text-white/90 font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span>OTP sent to {countryCode} {phoneNumber}</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                    Enter 6-Digit OTP Code
+                  </label>
+                  <div className="relative">
+                    <KeyRound className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
+                    <input
+                      type="text"
+                      maxLength="6"
+                      required
+                      value={enteredOtp}
+                      onChange={(e) => setEnteredOtp(e.target.value)}
+                      placeholder="Type OTP here"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1E293B]/90 border border-slate-700 text-white placeholder-slate-400 text-center tracking-widest font-mono text-lg focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setOtpSent(false); setEnteredOtp(''); }}
+                    className="px-3.5 py-2.5 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+                  >
+                    Change Number
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className={`flex-1 py-3 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 flex items-center justify-center gap-2 shadow-lg ${
+                      isGuide
+                        ? 'bg-[#00C070] hover:bg-[#059669] text-white shadow-emerald-900/30'
+                        : 'bg-[#0094F7] hover:bg-[#0284C7] text-white shadow-sky-900/30'
+                    }`}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Verifying...</span>
+                      </>
+                    ) : (
+                      <span>Verify & Sign In</span>
+                    )}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={otpSending}
+                  onClick={handleSendOtp}
+                  className="w-full py-1 text-center text-xs font-semibold text-slate-400 hover:text-white transition"
+                >
+                  {otpSending ? 'Sending New OTP...' : 'Resend Verification SMS OTP'}
+                </button>
+              </div>
+            )}
+
+            {/* Invisible Recaptcha Container */}
+            <div id="recaptcha-container"></div>
+          </form>
 
           {/* Switch to Sign Up */}
           <div className="mt-5 text-center text-xs text-slate-400">

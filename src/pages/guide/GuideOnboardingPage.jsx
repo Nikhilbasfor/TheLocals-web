@@ -47,6 +47,7 @@ export default function GuideOnboardingPage() {
   const city = userProfile?.city || '';
 
   // Step 1: Experience, Specialties & Bio
+  const [hostType, setHostType] = useState(userProfile?.hostType || 'individual'); // 'individual' or 'organisation'
   const [experienceYears, setExperienceYears] = useState(userProfile?.experienceYears || 2);
   const [specialties, setSpecialties] = useState(userProfile?.specialties || []);
   const [customSpecialtyInput, setCustomSpecialtyInput] = useState('');
@@ -119,6 +120,7 @@ export default function GuideOnboardingPage() {
 
     try {
       await updateUserProfile({
+        hostType,
         experienceYears: Number(experienceYears) || 0,
         specialties,
         languages,
@@ -244,6 +246,39 @@ export default function GuideOnboardingPage() {
               <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
                 ✓ Registered Account
               </span>
+            </div>
+
+            {/* Host Category / Type (Item 5) */}
+            <div>
+              <label className="block text-xs font-bold uppercase text-neutral-600 mb-1.5">
+                Host Category / Entity Type *
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setHostType('individual')}
+                  className={`p-3 rounded-2xl border text-left transition-all ${
+                    hostType === 'individual'
+                      ? 'bg-guide-primary/10 border-guide-primary text-neutral-900 shadow-xs'
+                      : 'bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50'
+                  }`}
+                >
+                  <span className="text-xs font-bold block text-neutral-900">Individual Host</span>
+                  <span className="text-[10px] text-neutral-500 block mt-0.5">Independent certified local guide</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHostType('organisation')}
+                  className={`p-3 rounded-2xl border text-left transition-all ${
+                    hostType === 'organisation'
+                      ? 'bg-guide-primary/10 border-guide-primary text-neutral-900 shadow-xs'
+                      : 'bg-white border-neutral-200 text-neutral-600 hover:bg-neutral-50'
+                  }`}
+                >
+                  <span className="text-xs font-bold block text-neutral-900">Organisation</span>
+                  <span className="text-[10px] text-neutral-500 block mt-0.5">Agency, homestay group or collective</span>
+                </button>
+              </div>
             </div>
 
             <div>

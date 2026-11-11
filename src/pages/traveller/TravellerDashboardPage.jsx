@@ -124,7 +124,7 @@ export default function TravellerDashboardPage() {
                 Authentic High-Altitude Trails &amp; Heritage Walks
               </h2>
               <p className="text-xs sm:text-sm text-neutral-200/90 mt-1 max-w-xl font-normal drop-shadow-sm">
-                Your personal hub for authentic guided expeditions, certified local hosts, and unforgettable Himalayan journeys.
+                Your personal hub for unique and local experiences, certified local hosts, and unforgettable authentic journeys.
               </p>
             </div>
           </div>

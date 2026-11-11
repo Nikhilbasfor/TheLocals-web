@@ -472,7 +472,7 @@ export default function ExploreHomePage() {
                     <h4 className="font-bold text-sm sm:text-base text-neutral-900">100% Native & Verified Local Hosts</h4>
                   </div>
                   <p className="text-xs text-neutral-600 leading-relaxed pl-11">
-                    Every expedition is led by born-and-raised indigenous mountain residents, certified guides, and elder trail storytellers with generational knowledge. Never outsourced city contractors.
+                    Every unique and local experience is led by born-and-raised indigenous mountain residents, certified guides, and elder trail storytellers with generational knowledge. Never outsourced city contractors.
                   </p>
                 </div>
 
@@ -498,7 +498,7 @@ export default function ExploreHomePage() {
                     <h4 className="font-bold text-sm sm:text-base text-neutral-900">Direct Grassroots Economic Impact</h4>
                   </div>
                   <p className="text-xs text-neutral-600 leading-relaxed pl-11">
-                    Over 85% of expedition payments stay directly inside the remote valleys with homestay cooks, mountain porters, muleteers, and local artisan families, keeping remote communities alive.
+                    Over 85% of experience payments stay directly inside the remote valleys with homestay cooks, mountain porters, muleteers, and local artisan families, keeping remote communities alive.
                   </p>
                 </div>
 

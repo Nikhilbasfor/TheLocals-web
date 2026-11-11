@@ -34,7 +34,18 @@ export default function BookingModal({ experience, onClose }) {
   const [error, setError] = useState(null);
   const [bookingSuccess, setBookingSuccess] = useState(null);
 
-  const pricePerPerson = Number(experience.price) || 0;
+  const getPerPersonPrice = (count) => {
+    const tiers = experience?.pricingTiers;
+    const base = Number(experience?.price) || 0;
+    if (!tiers) return base;
+    if (count === 1) return Number(tiers.tier1Pax) || base;
+    if (count === 2) return Number(tiers.tier2Pax) || Number(tiers.tier1Pax) || base;
+    if (count >= 3 && count <= 6) return Number(tiers.tier3To6Pax) || Number(tiers.tier2Pax) || Number(tiers.tier1Pax) || base;
+    if (count > 6) return Number(tiers.tier6PlusPax) || Number(tiers.tier3To6Pax) || Number(tiers.tier2Pax) || Number(tiers.tier1Pax) || base;
+    return base;
+  };
+
+  const pricePerPerson = getPerPersonPrice(guestCount);
   const maxGuests = experience.maxGroupSize || 8;
   const totalPrice = pricePerPerson * guestCount;
 
