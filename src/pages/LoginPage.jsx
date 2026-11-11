@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../services/firebase';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, findExistingUserByEmail } from '../context/AuthContext';
 import CinematicScenicBackground from '../components/common/CinematicScenicBackground';
 import { 
   COUNTRY_LIST, 
@@ -93,6 +93,46 @@ export default function LoginPage() {
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetError, setResetError] = useState(null);
 
+  // Smart Email Account Status State
+  const [emailLookupResult, setEmailLookupResult] = useState(null);
+
+  const maskPhoneNumber = (phone) => {
+    if (!phone) return '';
+    const clean = String(phone).replace(/\s+/g, '');
+    if (clean.length <= 4) return clean;
+    const last4 = clean.slice(-4);
+    const prefix = clean.startsWith('+') ? clean.slice(0, 3) : '';
+    return `${prefix} •••••• ${last4}`;
+  };
+
+  const handleOpenWithPhoneOtp = (rawPhone) => {
+    let clean = String(rawPhone || '').replace(/\s+/g, '');
+    let code = '+91';
+    let num = clean;
+    if (clean.startsWith('+91')) {
+      code = '+91';
+      num = clean.slice(3);
+    } else if (clean.startsWith('+977')) {
+      code = '+977';
+      num = clean.slice(4);
+    } else if (clean.startsWith('+975')) {
+      code = '+975';
+      num = clean.slice(4);
+    } else if (clean.startsWith('+')) {
+      const match = clean.match(/^(\+\d{1,3})(\d+)$/);
+      if (match) {
+        code = match[1];
+        num = match[2];
+      }
+    }
+    setCountryCode(code);
+    setPhoneNumber(num);
+    setAuthMode('otp');
+    setOtpSent(false);
+    setEmailLookupResult(null);
+    setError(null);
+  };
+
   const isGuide = activeRole === 'guide';
 
   const handleRoleToggle = (role) => {
@@ -100,6 +140,7 @@ export default function LoginPage() {
     setActiveRole(lower);
     setRole(lower);
     setError(null);
+    setEmailLookupResult(null);
     navigate(`/login?role=${lower}`, { replace: true });
   };
 
@@ -249,39 +290,65 @@ export default function LoginPage() {
     }
   };
 
-  // Email and Password Login
+  // Email and Password / Smart Attached Mobile Detection Login
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError('Please enter both email and password.');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      setError('Please enter your email address.');
       return;
     }
 
     setIsLoading(true);
     setError(null);
+    setEmailLookupResult(null);
 
-    try {
-      const { user, profile } = await login(email, password, activeRole);
-      
-      // If legacy account has NO phone number attached, prompt to attach mobile number
-      if (!profile?.phone || profile.phone.trim() === '') {
-        setCompletionUid(user.uid);
-        setComplName(profile?.name || user.displayName || '');
-        setComplEmail(user.email || email);
-        setComplPhone('');
-        setShowCompletionModal(true);
+    // 1. If password was entered, try standard Firebase Auth sign-in first
+    if (password && password.trim()) {
+      try {
+        const { user, profile } = await login(cleanEmail, password.trim(), activeRole);
+        
+        // If legacy account has NO phone number attached, prompt to attach mobile number
+        if (!profile?.phone || profile.phone.trim() === '') {
+          setCompletionUid(user.uid);
+          setComplName(profile?.name || user.displayName || '');
+          setComplEmail(user.email || cleanEmail);
+          setComplPhone('');
+          setShowCompletionModal(true);
+          setIsLoading(false);
+          return;
+        }
+
+        handleNavigationAfterLogin(profile);
         setIsLoading(false);
         return;
+      } catch (err) {
+        console.warn("Direct password login did not succeed, checking attached mobile profile...", err);
       }
+    }
 
-      handleNavigationAfterLogin(profile);
-    } catch (err) {
-      console.error("Login failed:", err);
-      let msg = err.message || "Failed to sign in. Please verify your credentials.";
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        msg = "Invalid email or password.";
+    // 2. Clean Solution: Check if account exists with this email in Firestore (e.g. created via Phone & OTP)
+    try {
+      const existingDoc = await findExistingUserByEmail(cleanEmail);
+      if (existingDoc) {
+        const data = existingDoc.data();
+        const attachedPhone = data.phone || data.phoneNumber || '';
+        setEmailLookupResult({
+          found: true,
+          phone: attachedPhone,
+          email: cleanEmail,
+          name: data.name || data.fullName || 'Traveller'
+        });
+      } else {
+        // Account does not exist in system
+        setEmailLookupResult({
+          found: false,
+          email: cleanEmail
+        });
       }
-      setError(msg);
+    } catch (lookupErr) {
+      console.error("User email lookup error:", lookupErr);
+      setError("Unable to verify email account. Please check your network connection.");
     } finally {
       setIsLoading(false);
     }
@@ -580,7 +647,7 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* MODE 2: EMAIL & PASSWORD */}
+          {/* MODE 2: EMAIL & SMART ATTACHED MOBILE CHECK */}
           {authMode === 'email' && (
             <form onSubmit={handleEmailSubmit} className="space-y-3.5">
               <div>
@@ -593,7 +660,10 @@ export default function LoginPage() {
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (emailLookupResult) setEmailLookupResult(null);
+                    }}
                     placeholder="your.email@example.com"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#1E293B]/80 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
                   />
@@ -601,17 +671,28 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
-                  Password
-                </label>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                    Password <span className="text-slate-400 font-normal lowercase">(optional if registered via OTP)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotModal(true)}
+                    className={`text-[11px] ${isGuide ? 'text-emerald-400 hover:text-emerald-300' : 'text-sky-400 hover:text-sky-300'} transition-colors`}
+                  >
+                    Forgot?
+                  </button>
+                </div>
                 <div className="relative">
                   <Lock className={`w-4 h-4 absolute left-3.5 top-3 ${isGuide ? 'text-emerald-400' : 'text-sky-400'}`} />
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (emailLookupResult) setEmailLookupResult(null);
+                    }}
+                    placeholder="•••••••• (leave empty to verify by OTP)"
                     className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#1E293B]/80 border border-slate-700/80 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-all"
                   />
                   <button
@@ -624,15 +705,82 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowForgotModal(true)}
-                  className={`text-xs ${isGuide ? 'text-emerald-400 hover:text-emerald-300' : 'text-sky-400 hover:text-sky-300'} transition-colors`}
-                >
-                  Forgot Password?
-                </button>
-              </div>
+              {/* SMART RESULT CARD 1: ACCOUNT FOUND (REGISTERED VIA PHONE & OTP) */}
+              {emailLookupResult?.found === true && (
+                <div className="p-4 rounded-2xl bg-emerald-950/70 border border-emerald-500/50 text-white space-y-3 animate-in fade-in duration-200 shadow-xl">
+                  <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                    <span>Account Found!</span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {emailLookupResult.phone ? (
+                      <>
+                        This account is registered with mobile number{' '}
+                        <strong className="text-white font-mono bg-white/10 px-1.5 py-0.5 rounded">
+                          {maskPhoneNumber(emailLookupResult.phone)}
+                        </strong>. Since it was created using OTP, please verify via mobile to open your account.
+                      </>
+                    ) : (
+                      <>
+                        An account exists for <strong>{emailLookupResult.email}</strong>.
+                      </>
+                    )}
+                  </p>
+
+                  {emailLookupResult.phone && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenWithPhoneOtp(emailLookupResult.phone)}
+                      className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs text-white transition-all shadow-md flex items-center justify-center gap-2 ${
+                        isGuide ? 'bg-[#00C070] hover:bg-[#059669]' : 'bg-[#0094F7] hover:bg-[#0284C7]'
+                      }`}
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Open Account with OTP ({maskPhoneNumber(emailLookupResult.phone)})</span>
+                    </button>
+                  )}
+
+                  <div className="pt-2 border-t border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-[11px] text-slate-400">
+                    <span>Prefer email password?</span>
+                    <button
+                      type="button"
+                      disabled={resetLoading}
+                      onClick={async () => {
+                        try {
+                          await sendPasswordResetEmail(auth, emailLookupResult.email);
+                          alert(`Password setup link sent to ${emailLookupResult.email}! Please check your inbox.`);
+                        } catch (e) {
+                          alert(e.message || "Failed to send setup link.");
+                        }
+                      }}
+                      className="text-emerald-400 hover:text-emerald-300 font-bold underline text-left"
+                    >
+                      Send Set Password Link
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* SMART RESULT CARD 2: ACCOUNT NOT CREATED */}
+              {emailLookupResult?.found === false && (
+                <div className="p-4 rounded-2xl bg-amber-950/70 border border-amber-500/50 text-white space-y-3 animate-in fade-in duration-200 shadow-xl">
+                  <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+                    <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0" />
+                    <span>Account Not Created</span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    No account was found for <strong className="text-white">{emailLookupResult.email}</strong>. Please create an account using your mobile number and OTP.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/signup?role=${activeRole}`)}
+                    className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-md flex items-center justify-center gap-2"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>Create Account with Mobile & OTP</span>
+                  </button>
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -646,10 +794,12 @@ export default function LoginPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Signing In...</span>
+                    <span>Checking Account...</span>
                   </>
                 ) : (
-                  <span>{isGuide ? 'Sign In as GUIDE' : 'Sign In as TRAVELLER'}</span>
+                  <span>
+                    {password ? (isGuide ? 'Sign In as GUIDE' : 'Sign In as TRAVELLER') : 'Check Account & Sign In'}
+                  </span>
                 )}
               </button>
             </form>
