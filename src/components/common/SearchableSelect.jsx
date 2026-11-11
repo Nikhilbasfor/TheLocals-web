@@ -12,6 +12,9 @@ export default function SearchableSelect({
   options = [],
   placeholder = "Select or type...",
   allowCustom = true,
+  onAddCustom,
+  compact = false,
+  icon: Icon,
   className = ""
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -45,7 +48,11 @@ export default function SearchableSelect({
 
   const handleCustomUse = () => {
     if (searchTerm.trim()) {
-      onChange(searchTerm.trim());
+      const customVal = searchTerm.trim();
+      if (onAddCustom) {
+        onAddCustom(customVal);
+      }
+      onChange(customVal);
       setSearchTerm('');
       setIsOpen(false);
     }
@@ -65,19 +72,30 @@ export default function SearchableSelect({
           setIsOpen(!isOpen);
           setSearchTerm('');
         }}
-        className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs font-semibold bg-white flex items-center justify-between cursor-pointer hover:border-neutral-300 transition-colors shadow-2xs"
+        className={
+          compact
+            ? `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold cursor-pointer transition-all shadow-2xs ${
+                value && value !== 'All'
+                  ? 'bg-guide-headerNavy text-white border-guide-headerNavy'
+                  : 'bg-white text-neutral-800 hover:border-neutral-300'
+              }`
+            : "w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs font-semibold bg-white flex items-center justify-between cursor-pointer hover:border-neutral-300 transition-colors shadow-2xs"
+        }
       >
-        <span className={value ? "text-neutral-900 font-bold" : "text-neutral-400 font-normal"}>
-          {value || placeholder}
-        </span>
-        <ChevronDown className={`w-3.5 h-3.5 text-neutral-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <div className="flex items-center gap-1.5 truncate">
+          {Icon && <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${value && value !== 'All' && compact ? 'text-white' : 'text-neutral-500'}`} />}
+          <span className={compact ? "truncate" : (value ? "text-neutral-900 font-bold" : "text-neutral-400 font-normal")}>
+            {value || placeholder}
+          </span>
+        </div>
+        <ChevronDown className={`w-3.5 h-3.5 ml-1 transition-transform flex-shrink-0 ${value && value !== 'All' && compact ? 'text-white' : 'text-neutral-400'} ${isOpen ? 'rotate-180' : ''}`} />
       </div>
 
       {/* Dropdown Popup */}
       {isOpen && (
-        <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white rounded-2xl border border-neutral-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-50 left-0 min-w-[240px] max-w-xs sm:max-w-sm mt-1.5 bg-white rounded-2xl border border-neutral-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
           {/* Search Input */}
-          <div className="p-2 border-b border-neutral-100 bg-neutral-50/70">
+          <div className="p-2 border-b border-neutral-100 bg-neutral-50/80">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
               <input
@@ -95,27 +113,29 @@ export default function SearchableSelect({
                     }
                   }
                 }}
-                placeholder="Search or type custom..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-neutral-200 text-xs font-medium bg-white focus:outline-none focus:border-neutral-400"
+                placeholder="Search or add new..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-neutral-200 text-xs font-medium bg-white focus:outline-none focus:ring-1 focus:ring-guide-cyan focus:border-neutral-400"
               />
             </div>
           </div>
 
           {/* Options List */}
-          <div className="max-h-48 overflow-y-auto p-1 text-xs">
+          <div className="max-h-56 overflow-y-auto p-1 text-xs">
             {/* Custom value option if searched text isn't in list */}
             {allowCustom && searchTerm.trim() && !isExactMatch && (
               <div
                 onClick={handleCustomUse}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-emerald-800 hover:bg-emerald-50 cursor-pointer font-bold border-b border-neutral-100"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer font-bold border border-emerald-200 mb-1 transition-colors"
               >
                 <Plus className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                <span>Use custom: <span className="underline">"{searchTerm.trim()}"</span></span>
+                <span className="truncate">
+                  + Add &amp; save <span className="underline">"{searchTerm.trim()}"</span> for future
+                </span>
               </div>
             )}
 
             {filteredOptions.length === 0 && (!allowCustom || !searchTerm.trim()) && (
-              <div className="px-3 py-3 text-center text-[11px] text-neutral-400">
+              <div className="px-3 py-4 text-center text-[11px] text-neutral-400">
                 No matching options found.
               </div>
             )}
@@ -130,8 +150,8 @@ export default function SearchableSelect({
                     isSelected ? 'bg-neutral-100 font-bold text-neutral-950' : 'hover:bg-neutral-50 text-neutral-700'
                   }`}
                 >
-                  <span>{opt}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+                  <span className="truncate">{opt}</span>
+                  {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />}
                 </div>
               );
             })}

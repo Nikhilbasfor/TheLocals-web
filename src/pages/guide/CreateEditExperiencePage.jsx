@@ -42,21 +42,7 @@ import {
   Send
 } from 'lucide-react';
 import SearchableSelect from '../../components/common/SearchableSelect';
-
-const CATEGORIES = ['Trek', 'Cultural', 'Offbeat', 'Heritage', 'Camping', 'Adventure', 'Wildlife', 'Spiritual'];
-const COUNTRIES = ['India', 'Nepal', 'Bhutan', 'Tibet', 'Sri Lanka'];
-const ALL_STATES = [
-  'Nagaland', 'Arunachal Pradesh', 'Assam', 'Meghalaya', 'Sikkim', 'Manipur', 'Mizoram', 'Tripura',
-  'Uttarakhand', 'Himachal Pradesh', 'Ladakh', 'Jammu & Kashmir',
-  'Rajasthan', 'Kerala', 'Goa', 'Karnataka', 'Maharashtra', 'West Bengal',
-  'Andhra Pradesh', 'Bihar', 'Chhattisgarh', 'Gujarat', 'Haryana', 'Jharkhand', 'Madhya Pradesh',
-  'Odisha', 'Punjab', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh',
-  'Delhi (NCT)', 'Andaman & Nicobar Islands', 'Chandigarh', 'Puducherry',
-  // Nepal Provinces
-  'Bagmati (Kathmandu)', 'Gandaki (Pokhara)', 'Karnali', 'Koshi', 'Lumbini', 'Madhesh', 'Sudurpashchim',
-  // Bhutan
-  'Paro', 'Thimphu', 'Punakha'
-];
+import { locationCategoryService } from '../../services/locationCategoryService';
 
 export default function CreateEditExperiencePage() {
   const { id } = useParams();
@@ -76,6 +62,16 @@ export default function CreateEditExperiencePage() {
   const [category, setCategory] = useState('');
   const [country, setCountry] = useState('India');
   const [state, setState] = useState('');
+
+  // Dynamic Options
+  const [countriesList, setCountriesList] = useState(locationCategoryService.getCountries());
+  const [statesList, setStatesList] = useState(locationCategoryService.getStatesForCountry('India'));
+  const [categoriesList, setCategoriesList] = useState(locationCategoryService.getCategories());
+
+  useEffect(() => {
+    setStatesList(locationCategoryService.getStatesForCountry(country || 'India'));
+  }, [country]);
+
   const [city, setCity] = useState('');
   const [price, setPrice] = useState('');
   const [pricingTiers, setPricingTiers] = useState({
@@ -543,7 +539,6 @@ export default function CreateEditExperiencePage() {
     setIsSubmitting(true);
     try {
       const effectivePrice = Number(pricingTiers.tier1Pax) || Number(price) || 0;
-      const targetStatus = isLivePublished ? existingStatus : 'pending';
 
       const payload = {
         title: title.trim(),
@@ -581,20 +576,22 @@ export default function CreateEditExperiencePage() {
         guideImage: userProfile?.profilePicUrl || currentUser.photoURL || '',
         guideExperienceYears: userProfile?.experienceYears || 2,
         guidePhone: userProfile?.phone || '',
-        status: targetStatus
+        status: 'pending',
+        itineraryStatus: 'pending',
+        itineraryVerified: false,
+        itineraryRejectionReason: null,
+        isEdited: true,
+        lastEditedAt: new Date().toISOString()
       };
 
       if (isEditing) {
         await experienceService.updateExperience(id, payload);
+        alert("Itinerary changes saved and submitted to admin for verification!\n\nOnce the admin verifies and approves the changes, your updated itinerary will show as live.");
       } else {
         await experienceService.createExperience(payload);
+        alert("Itinerary submitted to admin for approval!\n\nOnce approved, it will be published live.");
       }
 
-      if (isLivePublished) {
-        alert("Live itinerary updated successfully!");
-      } else {
-        alert("Itinerary submitted to admin for approval!");
-      }
       navigate('/guide/experiences');
     } catch (err) {
       console.error("Save experience error:", err);
@@ -664,21 +661,21 @@ export default function CreateEditExperiencePage() {
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isLivePublished ? 'Update Live Itinerary' : 'Submit for Approval'}</span>
+                  <span>{isEditing ? 'Save & Submit for Verification' : 'Submit for Approval'}</span>
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* Live Itinerary Notice Banner */}
-        {isLivePublished && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 flex items-start gap-3 shadow-xs">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
+        {/* Editing Itinerary Notice Banner */}
+        {isEditing && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 flex items-start gap-3 shadow-xs">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
             <div>
-              <h4 className="text-sm font-bold">Editing Live Published Itinerary</h4>
-              <p className="text-xs text-emerald-800 mt-1 leading-relaxed">
-                This itinerary is currently active and discoverable on The Locals. Any changes you save here will immediately update your live listing.
+              <h4 className="text-sm font-bold">Admin Verification Required for Edits</h4>
+              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
+                When you save your changes, this itinerary will be sent directly to the admin for verification. Once the admin reviews and approves the changes, your updated itinerary will be shown as live and approved on your guide portal.
               </p>
             </div>
           </div>
@@ -727,8 +724,12 @@ export default function CreateEditExperiencePage() {
                   label="Category *"
                   value={category}
                   onChange={setCategory}
-                  options={CATEGORIES}
-                  placeholder="Select Category"
+                  onAddCustom={async (newCat) => {
+                    await locationCategoryService.saveCategory(newCat);
+                    setCategoriesList(locationCategoryService.getCategories());
+                  }}
+                  options={categoriesList}
+                  placeholder="Select or add category..."
                   allowCustom={true}
                 />
               </div>
@@ -737,9 +738,16 @@ export default function CreateEditExperiencePage() {
                 <SearchableSelect
                   label="Country *"
                   value={country}
-                  onChange={setCountry}
-                  options={COUNTRIES}
-                  placeholder="Select or type country..."
+                  onChange={(val) => {
+                    setCountry(val);
+                    setState('');
+                  }}
+                  onAddCustom={async (newCountry) => {
+                    await locationCategoryService.saveCountry(newCountry);
+                    setCountriesList(locationCategoryService.getCountries());
+                  }}
+                  options={countriesList}
+                  placeholder="Select or add country..."
                   allowCustom={true}
                 />
               </div>
@@ -749,8 +757,12 @@ export default function CreateEditExperiencePage() {
                   label="State / Province *"
                   value={state}
                   onChange={setState}
-                  options={ALL_STATES}
-                  placeholder="Select or type state/province..."
+                  onAddCustom={async (newState) => {
+                    await locationCategoryService.saveStateForCountry(country || 'India', newState);
+                    setStatesList(locationCategoryService.getStatesForCountry(country || 'India'));
+                  }}
+                  options={statesList}
+                  placeholder="Select or add state/province..."
                   allowCustom={true}
                 />
               </div>
@@ -1740,9 +1752,7 @@ export default function CreateEditExperiencePage() {
                 <>
                   <Send className="w-4 h-4" />
                   <span>
-                    {isLivePublished 
-                      ? 'Update Live Itinerary' 
-                      : (isEditing && existingStatus === 'changes_requested' ? 'Resubmit to Admin' : 'Submit Itinerary to Admin')}
+                    {isEditing ? 'Save & Submit for Verification' : 'Submit Itinerary to Admin'}
                   </span>
                 </>
               )}

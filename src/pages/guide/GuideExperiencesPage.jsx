@@ -60,17 +60,21 @@ export default function GuideExperiencesPage() {
   // Tab filtering mirroring BookYourGuide Flutter guide_experiences_tab.dart
   const approvedExps = experiences.filter((e) => {
     const s = String(e.status || '').toLowerCase().trim();
-    return s === 'approved' || s === 'published' || s === 'active';
+    const itinStatus = String(e.itineraryStatus || '').toLowerCase().trim();
+    return (s === 'approved' || s === 'published' || s === 'active') && e.itineraryVerified === true && itinStatus !== 'pending';
   });
 
   const pendingExps = experiences.filter((e) => {
     const s = String(e.status || '').toLowerCase().trim();
-    return s === 'pending' || s === 'changes_requested' || s === 'draft' || s === '' || !e.status;
+    const itinStatus = String(e.itineraryStatus || '').toLowerCase().trim();
+    if (s === 'rejected' || s === 'revoked') return false;
+    return s === 'pending' || itinStatus === 'pending' || e.itineraryVerified === false || s === 'changes_requested' || s === 'draft' || s === '' || !e.status;
   });
 
   const rejectedExps = experiences.filter((e) => {
     const s = String(e.status || '').toLowerCase().trim();
-    return s === 'rejected' || s === 'revoked';
+    const itinStatus = String(e.itineraryStatus || '').toLowerCase().trim();
+    return s === 'rejected' || s === 'revoked' || itinStatus === 'rejected';
   });
 
   const handleDelete = async (id, title) => {

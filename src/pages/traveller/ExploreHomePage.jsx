@@ -22,39 +22,13 @@ import {
   Footprints,
   Layers,
   ChevronDown,
-  LayoutGrid
+  LayoutGrid,
+  Globe,
+  Tag,
+  Plus
 } from 'lucide-react';
-
-const CATEGORIES = [
-  'All',
-  'Trek',
-  'Cultural',
-  'Offbeat',
-  'Heritage',
-  'Camping',
-  'Adventure',
-  'Wildlife & Nature',
-  'Culinary',
-  'Wellness'
-];
-
-const POPULAR_DESTINATIONS = [
-  'All',
-  'Nepal',
-  'Uttarakhand',
-  'Himachal Pradesh',
-  'Ladakh',
-  'Jammu & Kashmir',
-  'Sikkim',
-  'Arunachal Pradesh',
-  'Meghalaya',
-  'Wayanad',
-  'Munnar',
-  'Spiti Valley',
-  'Goa',
-  'Rajasthan',
-  'Maharashtra'
-];
+import SearchableSelect from '../../components/common/SearchableSelect';
+import { locationCategoryService } from '../../services/locationCategoryService';
 
 export default function ExploreHomePage() {
   const [searchParams] = useSearchParams();
@@ -64,13 +38,24 @@ export default function ExploreHomePage() {
   const [wishlistIds, setWishlistIds] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Filters
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
+  // Dynamic Location & Category System with Custom Add Persistence
+  const [selectedCountry, setSelectedCountry] = useState('All');
   const [selectedState, setSelectedState] = useState(searchParams.get('state') || 'All');
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'All');
   const [selectedDestination, setSelectedDestination] = useState('All');
+  const [searchTerm, setSearchTerm] = useState('');
   const [maxPrice, setMaxPrice] = useState(500000);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+
+  // Loaded Options
+  const [countries, setCountries] = useState(locationCategoryService.getCountries());
+  const [states, setStates] = useState(locationCategoryService.getStatesForCountry('All'));
+  const [categories, setCategories] = useState(locationCategoryService.getCategories());
+
+  // Update states whenever selected country changes
+  useEffect(() => {
+    setStates(locationCategoryService.getStatesForCountry(selectedCountry));
+  }, [selectedCountry]);
 
   // Subscribe to real-time experiences from Firestore
   useEffect(() => {
@@ -109,25 +94,25 @@ export default function ExploreHomePage() {
 
     const matchesCategory = 
       selectedCategory === 'All' || 
-      (exp.category && (
-        exp.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-        (selectedCategory === 'Adventure' && exp.category.toLowerCase().includes('expedition'))
-      ));
+      (exp.category && exp.category.toLowerCase().includes(selectedCategory.toLowerCase())) ||
+      searchTarget.includes(selectedCategory.toLowerCase());
+
+    const matchesCountry = 
+      selectedCountry === 'All' ||
+      (exp.country && exp.country.toLowerCase() === selectedCountry.toLowerCase()) ||
+      (selectedCountry === 'India' && (!exp.country || exp.country.toLowerCase() === 'india')) ||
+      searchTarget.includes(selectedCountry.toLowerCase());
 
     const matchesState = 
       selectedState === 'All' || 
       (exp.state && exp.state.toLowerCase() === selectedState.toLowerCase()) ||
-      (exp.country && exp.country.toLowerCase() === selectedState.toLowerCase());
-
-    const matchesDestination =
-      selectedDestination === 'All' ||
-      searchTarget.includes(selectedDestination.toLowerCase().split(' ')[0]) ||
-      (exp.state && exp.state.toLowerCase() === selectedDestination.toLowerCase()) ||
-      (exp.city && exp.city.toLowerCase() === selectedDestination.toLowerCase());
+      (exp.city && exp.city.toLowerCase() === selectedState.toLowerCase()) ||
+      (exp.location && exp.location.toLowerCase().includes(selectedState.toLowerCase())) ||
+      searchTarget.includes(selectedState.toLowerCase());
 
     const matchesPrice = !maxPrice || maxPrice >= 500000 ? true : Number(exp.price || 0) <= maxPrice;
 
-    return matchesSearch && matchesCategory && matchesState && matchesDestination && matchesPrice;
+    return matchesSearch && matchesCategory && matchesCountry && matchesState && matchesPrice;
   });
 
   const featuredExperiences = filteredExperiences.slice(0, 4);
@@ -290,53 +275,121 @@ export default function ExploreHomePage() {
           </div>
         )}
 
-        {/* Popular Destinations & Category Dropdown (Change 3) */}
+        {/* Popular Destinations (Country & State) & Category Filter */}
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-3">
           
-          {/* Row 1: Popular Destinations Pills */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
+          {/* Row 1: Popular Destinations with Country Selector + State Dropdown */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
             <span className="text-[11px] sm:text-xs font-bold text-neutral-400 uppercase tracking-wider flex-shrink-0 mr-1">
               POPULAR DESTINATIONS:
             </span>
-            {POPULAR_DESTINATIONS.map((dest) => {
-              const isActive = selectedDestination === dest;
-              return (
-                <button
-                  key={dest}
-                  onClick={() => {
-                    setSelectedDestination(dest);
-                    setSelectedState(dest);
-                  }}
-                  className={`text-xs font-bold px-3.5 py-1.5 rounded-full flex-shrink-0 transition-all ${
-                    isActive
-                      ? 'bg-traveller-forestDark text-white shadow-sm'
-                      : 'bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300'
-                  }`}
-                >
-                  {dest}
-                </button>
-              );
-            })}
+
+            {/* Country Selector with Search & Custom Add */}
+            <div className="flex-shrink-0">
+              <SearchableSelect
+                value={selectedCountry === 'All' ? 'All Countries' : selectedCountry}
+                onChange={(val) => {
+                  const countryVal = (val === 'All Countries' || val === 'All') ? 'All' : val;
+                  setSelectedCountry(countryVal);
+                  setSelectedState('All');
+                }}
+                onAddCustom={async (newCountry) => {
+                  await locationCategoryService.saveCountry(newCountry);
+                  setCountries(locationCategoryService.getCountries());
+                }}
+                options={['All Countries', ...countries]}
+                placeholder="Select Country"
+                allowCustom={true}
+                compact={true}
+                icon={Globe}
+              />
+            </div>
+
+            {/* State / Province Dropdown following Country with Search & Custom Add */}
+            <div className="flex-shrink-0">
+              <SearchableSelect
+                value={selectedState === 'All' ? 'All States / Regions' : selectedState}
+                onChange={(val) => {
+                  const stateVal = (val === 'All States / Regions' || val === 'All') ? 'All' : val;
+                  setSelectedState(stateVal);
+                }}
+                onAddCustom={async (newState) => {
+                  await locationCategoryService.saveStateForCountry(selectedCountry, newState);
+                  setStates(locationCategoryService.getStatesForCountry(selectedCountry));
+                }}
+                options={['All States / Regions', ...states]}
+                placeholder="Select State / Region"
+                allowCustom={true}
+                compact={true}
+                icon={MapPin}
+              />
+            </div>
+
+            {/* Quick 1-Click Destination Pills for top regions under selected country */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {['All', ...states.slice(0, 10)].map((dest) => {
+                const isActive = (dest === 'All' && selectedState === 'All') || selectedState === dest;
+                return (
+                  <button
+                    key={dest}
+                    onClick={() => setSelectedState(dest === 'All' ? 'All' : dest)}
+                    className={`text-xs font-bold px-3 py-1.5 rounded-full flex-shrink-0 transition-all ${
+                      isActive
+                        ? 'bg-traveller-forestDark text-white shadow-2xs'
+                        : 'bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300'
+                    }`}
+                  >
+                    {dest}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Row 2: Category Dropdown Menu */}
-          <div className="flex items-center gap-2 pt-1">
+          {/* Row 2: Category Dropdown with Search & Custom Add */}
+          <div className="flex items-center gap-2 pt-1 flex-wrap">
             <span className="text-[11px] sm:text-xs font-bold text-neutral-400 uppercase tracking-wider flex-shrink-0">
               CATEGORY:
             </span>
-            <div className="relative inline-block">
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="appearance-none pl-3.5 pr-8 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold text-neutral-800 bg-white hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs cursor-pointer"
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === 'All' ? 'All Categories' : cat}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+
+            {/* Category Searchable Selector */}
+            <div className="flex-shrink-0">
+              <SearchableSelect
+                value={selectedCategory === 'All' ? 'All Categories' : selectedCategory}
+                onChange={(val) => {
+                  const catVal = (val === 'All Categories' || val === 'All') ? 'All' : val;
+                  setSelectedCategory(catVal);
+                }}
+                onAddCustom={async (newCat) => {
+                  await locationCategoryService.saveCategory(newCat);
+                  setCategories(locationCategoryService.getCategories());
+                }}
+                options={['All Categories', ...categories]}
+                placeholder="Select or add category..."
+                allowCustom={true}
+                compact={true}
+                icon={Tag}
+              />
+            </div>
+
+            {/* Quick Category Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {categories.slice(0, 8).map((cat) => {
+                const isActive = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(isActive ? 'All' : cat)}
+                    className={`text-xs font-semibold px-3 py-1 rounded-lg flex-shrink-0 transition-all ${
+                      isActive
+                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold'
+                        : 'bg-white text-neutral-600 hover:bg-neutral-50 border border-neutral-200'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
 
             {selectedCategory !== 'All' && (
