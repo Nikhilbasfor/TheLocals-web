@@ -40,6 +40,14 @@ export default function SearchableSelect({
     opt => opt.toLowerCase() === searchTerm.toLowerCase().trim()
   );
 
+  const isAllOrEmpty = !value || 
+    value === 'All' || 
+    value === 'All Countries' || 
+    value === 'All States' || 
+    value === 'All States / Regions' || 
+    value === 'All Categories';
+  const isActive = !isAllOrEmpty;
+
   const handleSelect = (selectedValue) => {
     onChange(selectedValue);
     setSearchTerm('');
@@ -61,12 +69,12 @@ export default function SearchableSelect({
   return (
     <div className={`relative ${className}`} ref={containerRef}>
       {label && (
-        <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">
+        <label className="block text-xs font-black uppercase text-neutral-800 mb-1">
           {label}
         </label>
       )}
 
-      {/* Trigger Button */}
+      {/* Trigger Button - Always Crisp & High Contrast */}
       <div
         onClick={() => {
           setIsOpen(!isOpen);
@@ -74,21 +82,37 @@ export default function SearchableSelect({
         }}
         className={
           compact
-            ? `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold cursor-pointer transition-all shadow-2xs ${
-                value && value !== 'All'
-                  ? 'bg-guide-headerNavy text-white border-guide-headerNavy'
-                  : 'bg-white text-neutral-800 hover:border-neutral-300'
+            ? `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer transition-all shadow-2xs ${
+                isActive
+                  ? 'bg-[#0B3B2C] text-white border-[#0B3B2C]'
+                  : 'bg-white text-neutral-950 border-neutral-300 hover:border-neutral-900'
               }`
-            : "w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs font-semibold bg-white flex items-center justify-between cursor-pointer hover:border-neutral-300 transition-colors shadow-2xs"
+            : "w-full px-3.5 py-2.5 rounded-xl border-2 border-neutral-300 text-xs font-bold text-neutral-950 bg-white flex items-center justify-between cursor-pointer hover:border-neutral-900 transition-colors shadow-2xs"
         }
       >
         <div className="flex items-center gap-1.5 truncate">
-          {Icon && <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${value && value !== 'All' && compact ? 'text-white' : 'text-neutral-500'}`} />}
-          <span className={compact ? "truncate" : (value ? "text-neutral-900 font-bold" : "text-neutral-400 font-normal")}>
+          {Icon && (
+            <Icon 
+              className={`w-3.5 h-3.5 flex-shrink-0 stroke-[2.5] ${
+                isActive && compact ? 'text-emerald-300' : 'text-[#0B3B2C]'
+              }`} 
+            />
+          )}
+          <span 
+            className={
+              compact 
+                ? `truncate font-extrabold text-xs ${isActive ? 'text-white' : 'text-neutral-950'}`
+                : `font-bold text-xs ${value ? 'text-neutral-950' : 'text-neutral-600'}`
+            }
+          >
             {value || placeholder}
           </span>
         </div>
-        <ChevronDown className={`w-3.5 h-3.5 ml-1 transition-transform flex-shrink-0 ${value && value !== 'All' && compact ? 'text-white' : 'text-neutral-400'} ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown 
+          className={`w-3.5 h-3.5 ml-1 transition-transform flex-shrink-0 stroke-[2.5] ${
+            isActive && compact ? 'text-white' : 'text-neutral-900'
+          } ${isOpen ? 'rotate-180' : ''}`} 
+        />
       </div>
 
       {/* Dropdown Popup */}

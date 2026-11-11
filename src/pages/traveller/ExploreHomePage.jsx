@@ -275,16 +275,16 @@ export default function ExploreHomePage() {
           </div>
         )}
 
-        {/* Popular Destinations (Country & State) & Category Filter */}
+        {/* Popular Destinations (2 Dropdowns: Country & State) & Category Filter */}
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-3">
           
-          {/* Row 1: Popular Destinations with Country Selector + State Dropdown */}
+          {/* Row 1: Popular Destinations with 2 Dropdowns (Country & State) + Destination Pills */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 uppercase tracking-wider flex-shrink-0 mr-1">
+            <span className="text-xs font-black text-neutral-900 uppercase tracking-wider flex-shrink-0 mr-1">
               POPULAR DESTINATIONS:
             </span>
 
-            {/* Country Selector with Search & Custom Add */}
+            {/* Dropdown 1: Country Dropdown */}
             <div className="flex-shrink-0">
               <SearchableSelect
                 value={selectedCountry === 'All' ? 'All Countries' : selectedCountry}
@@ -297,15 +297,15 @@ export default function ExploreHomePage() {
                   await locationCategoryService.saveCountry(newCountry);
                   setCountries(locationCategoryService.getCountries());
                 }}
-                options={['All Countries', ...countries]}
-                placeholder="Select Country"
+                options={['All Countries', ...countries.filter(c => c !== 'All Countries')]}
+                placeholder="Country"
                 allowCustom={true}
                 compact={true}
                 icon={Globe}
               />
             </div>
 
-            {/* State / Province Dropdown following Country with Search & Custom Add */}
+            {/* Dropdown 2: State Dropdown */}
             <div className="flex-shrink-0">
               <SearchableSelect
                 value={selectedState === 'All' ? 'All States / Regions' : selectedState}
@@ -317,42 +317,59 @@ export default function ExploreHomePage() {
                   await locationCategoryService.saveStateForCountry(selectedCountry, newState);
                   setStates(locationCategoryService.getStatesForCountry(selectedCountry));
                 }}
-                options={['All States / Regions', ...states]}
-                placeholder="Select State / Region"
+                options={['All States / Regions', ...states.filter(s => s !== 'All' && s !== 'All States' && s !== 'All States / Regions')]}
+                placeholder="State / Region"
                 allowCustom={true}
                 compact={true}
                 icon={MapPin}
               />
             </div>
 
-            {/* Quick 1-Click Destination Pills for top regions under selected country */}
+            {/* Quick 1-Click Destination Pills (NO 'All' Section) */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {['All', ...states.slice(0, 10)].map((dest) => {
-                const isActive = (dest === 'All' && selectedState === 'All') || selectedState === dest;
-                return (
-                  <button
-                    key={dest}
-                    onClick={() => setSelectedState(dest === 'All' ? 'All' : dest)}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-full flex-shrink-0 transition-all ${
-                      isActive
-                        ? 'bg-traveller-forestDark text-white shadow-2xs'
-                        : 'bg-white border border-neutral-200 text-neutral-700 hover:border-neutral-300'
-                    }`}
-                  >
-                    {dest}
-                  </button>
-                );
-              })}
+              {states
+                .filter(dest => dest !== 'All' && dest !== 'All States' && dest !== 'All States / Regions' && dest !== 'All Countries')
+                .slice(0, 10)
+                .map((dest) => {
+                  const isActive = selectedState === dest;
+                  return (
+                    <button
+                      key={dest}
+                      onClick={() => setSelectedState(isActive ? 'All' : dest)}
+                      className={`text-xs font-extrabold px-3.5 py-1.5 rounded-xl flex-shrink-0 transition-all ${
+                        isActive
+                          ? 'bg-[#0B3B2C] text-white border-2 border-[#0B3B2C] shadow-sm'
+                          : 'bg-white border-2 border-neutral-300 text-neutral-950 hover:border-neutral-900 shadow-2xs'
+                      }`}
+                    >
+                      {dest}
+                    </button>
+                  );
+                })}
             </div>
+
+            {/* Clear Location Button if filter active */}
+            {(selectedCountry !== 'All' || selectedState !== 'All') && (
+              <button
+                onClick={() => {
+                  setSelectedCountry('All');
+                  setSelectedState('All');
+                }}
+                className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 ml-1 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-full border border-red-200 transition-colors shrink-0"
+              >
+                <X className="w-3 h-3" />
+                <span>Clear Location</span>
+              </button>
+            )}
           </div>
 
-          {/* Row 2: Category Dropdown with Search & Custom Add */}
-          <div className="flex items-center gap-2 pt-1 flex-wrap">
-            <span className="text-[11px] sm:text-xs font-bold text-neutral-400 uppercase tracking-wider flex-shrink-0">
+          {/* Row 2: Category Dropdown with Search & Custom Add + Category Pills */}
+          <div className="flex items-center gap-2 pt-1 flex-wrap sm:flex-nowrap">
+            <span className="text-xs font-black text-neutral-900 uppercase tracking-wider flex-shrink-0">
               CATEGORY:
             </span>
 
-            {/* Category Searchable Selector */}
+            {/* Category Searchable Dropdown */}
             <div className="flex-shrink-0">
               <SearchableSelect
                 value={selectedCategory === 'All' ? 'All Categories' : selectedCategory}
@@ -364,41 +381,44 @@ export default function ExploreHomePage() {
                   await locationCategoryService.saveCategory(newCat);
                   setCategories(locationCategoryService.getCategories());
                 }}
-                options={['All Categories', ...categories]}
-                placeholder="Select or add category..."
+                options={['All Categories', ...categories.filter(c => c !== 'All Categories')]}
+                placeholder="Category"
                 allowCustom={true}
                 compact={true}
                 icon={Tag}
               />
             </div>
 
-            {/* Quick Category Pills */}
+            {/* Category Pills (Bold, Crisp, Never Dull!) */}
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {categories.slice(0, 8).map((cat) => {
-                const isActive = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(isActive ? 'All' : cat)}
-                    className={`text-xs font-semibold px-3 py-1 rounded-lg flex-shrink-0 transition-all ${
-                      isActive
-                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold'
-                        : 'bg-white text-neutral-600 hover:bg-neutral-50 border border-neutral-200'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
+              {categories
+                .filter(cat => cat !== 'All' && cat !== 'All Categories')
+                .slice(0, 8)
+                .map((cat) => {
+                  const isActive = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(isActive ? 'All' : cat)}
+                      className={`text-xs font-extrabold px-3.5 py-1.5 rounded-xl flex-shrink-0 transition-all ${
+                        isActive
+                          ? 'bg-[#0B3B2C] text-white border-2 border-[#0B3B2C] shadow-sm'
+                          : 'bg-white border-2 border-neutral-300 text-neutral-950 hover:border-neutral-900 shadow-2xs'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
             </div>
 
             {selectedCategory !== 'All' && (
               <button
                 onClick={() => setSelectedCategory('All')}
-                className="text-[11px] font-bold text-red-600 hover:underline flex items-center gap-0.5 ml-2"
+                className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 ml-2 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-xl border border-red-200 transition-colors shrink-0"
               >
-                <X className="w-3 h-3" />
-                <span>Reset</span>
+                <X className="w-3.5 h-3.5" />
+                <span>Reset Category</span>
               </button>
             )}
           </div>

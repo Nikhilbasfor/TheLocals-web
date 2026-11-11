@@ -13,7 +13,8 @@ import {
   Award, 
   ArrowRight, 
   Users, 
-  Loader2 
+  Loader2,
+  X 
 } from 'lucide-react';
 
 const INDIAN_STATES = [
@@ -136,7 +137,7 @@ export default function VerifiedGuidesPage() {
           <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight font-sans">
             Verified Hosts
           </h1>
-          <p className="text-xs sm:text-sm text-neutral-500 font-normal">
+          <p className="text-xs sm:text-sm text-neutral-600 font-medium">
             Meet unique, authentic and grass root level hosts for your ultimate experience.
           </p>
         </div>
@@ -150,24 +151,37 @@ export default function VerifiedGuidesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by host name, trail, or specialty..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-guide-cyan bg-white"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-neutral-300 text-xs sm:text-sm font-semibold text-neutral-950 focus:outline-none focus:border-[#0B3B2C] bg-white"
             />
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto">
-            {INDIAN_STATES.slice(0, 10).map((st) => (
+            {INDIAN_STATES.filter(st => st !== 'All').slice(0, 10).map((st) => {
+              const isSel = selectedState === st;
+              return (
+                <button
+                  key={st}
+                  onClick={() => setSelectedState(isSel ? 'All' : st)}
+                  className={`text-xs font-extrabold px-3.5 py-1.5 rounded-xl whitespace-nowrap transition-all ${
+                    isSel
+                      ? 'bg-[#0B3B2C] text-white border-2 border-[#0B3B2C] shadow-sm'
+                      : 'bg-white border-2 border-neutral-300 text-neutral-950 hover:border-neutral-900 shadow-2xs'
+                  }`}
+                >
+                  {st}
+                </button>
+              );
+            })}
+
+            {selectedState !== 'All' && (
               <button
-                key={st}
-                onClick={() => setSelectedState(st)}
-                className={`text-xs font-bold px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all ${
-                  selectedState === st
-                    ? 'bg-guide-primary text-white shadow-xs'
-                    : 'bg-white border border-neutral-200 text-neutral-600 hover:border-neutral-300'
-                }`}
+                onClick={() => setSelectedState('All')}
+                className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 ml-1 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-xl border border-red-200 transition-colors shrink-0"
               >
-                {st}
+                <X className="w-3.5 h-3.5" />
+                <span>Clear State</span>
               </button>
-            ))}
+            )}
           </div>
         </div>
 
