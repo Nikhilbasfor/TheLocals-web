@@ -178,7 +178,7 @@ export default function TravellerDashboardPage() {
                 </div>
               </Link>
 
-              {/* Verified Guides */}
+              {/* Verified Hosts */}
               <Link
                 to="/guides"
                 className="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200 hover:border-indigo-400 shadow-xs hover:shadow-md transition-all flex items-center gap-3.5 group"
@@ -187,7 +187,7 @@ export default function TravellerDashboardPage() {
                   <ShieldCheck className="w-5 h-5 text-[#1B365D]" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="font-bold text-xs sm:text-sm text-neutral-900 truncate">Verified Guides</h4>
+                  <h4 className="font-bold text-xs sm:text-sm text-neutral-900 truncate">Verified Hosts</h4>
                   <p className="text-[11px] text-neutral-500 truncate">Aadhaar checked</p>
                 </div>
               </Link>
@@ -198,7 +198,7 @@ export default function TravellerDashboardPage() {
           {/* Upcoming Journey / Active Booking Section (matching _buildUpcomingBookingCard) */}
           <section className="space-y-3">
             <h3 className="text-base sm:text-lg font-bold text-traveller-forestDark font-sans">
-              Upcoming Expedition
+              Upcoming Experience
             </h3>
 
             {loadingBookings ? (

@@ -94,9 +94,9 @@ export default function GuidePublicProfilePage() {
   if (!guide) {
     return (
       <div className="min-h-screen bg-neutral-bgLight flex items-center justify-center flex-col gap-3 p-6 text-center">
-        <h2 className="text-lg font-bold text-neutral-800">Guide Profile Not Found</h2>
+        <h2 className="text-lg font-bold text-neutral-800">Host Profile Not Found</h2>
         <Link to="/guides" className="text-xs font-bold px-4 py-2 bg-guide-primary text-white rounded-xl">
-          Back to Verified Guides
+          Back to Verified Hosts
         </Link>
       </div>
     );

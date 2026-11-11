@@ -127,7 +127,7 @@ export default function GuideProfilePage() {
             )}
             <div>
               <h4 className="font-bold text-sm">
-                {userProfile?.verified ? 'Government KYC Verified Guide' : 'Identity Verification Under Review'}
+                {userProfile?.verified ? 'Government KYC Verified Host' : 'Identity Verification Under Review'}
               </h4>
               <p className="text-xs opacity-80">
                 {userProfile?.verified 

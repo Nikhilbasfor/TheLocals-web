@@ -133,25 +133,25 @@ export default function VerifiedGuidesPage() {
   const ZONES = [
     {
       key: 'north',
-      title: 'North Guides & Leads',
+      title: 'North Hosts & Leads',
       tagline: 'Himachal, Uttarakhand, Ladakh, Jammu & Kashmir verified leads',
       items: northGuides,
     },
     {
       key: 'northeast',
-      title: 'Northeast Guides & Leads',
+      title: 'Northeast Hosts & Leads',
       tagline: 'Sikkim, Nagaland, Meghalaya, Arunachal & Eastern Himalaya native hosts',
       items: northeastGuides,
     },
     {
       key: 'south',
-      title: 'South Guides & Leads',
+      title: 'South Hosts & Leads',
       tagline: 'Western Ghats, Wayanad rainforests & Nilgiri naturalists',
       items: southGuides,
     },
     {
       key: 'west',
-      title: 'West Guides & Leads',
+      title: 'West Hosts & Leads',
       tagline: 'Sahyadri mountain forts, Konkan coast & desert heritage',
       items: westGuides,
     },
@@ -166,10 +166,10 @@ export default function VerifiedGuidesPage() {
         {/* Simple Clean Header replacing empty placeholder */}
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 tracking-tight font-sans">
-            Verified Guides
+            Verified Hosts
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 font-normal">
-            Meet certified mountain leads, trail historians, and high-altitude instructors across India.
+            Meet unique, authentic and grass root level hosts for your ultimate experience.
           </p>
         </div>
 
@@ -181,7 +181,7 @@ export default function VerifiedGuidesPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by guide name, trail, or specialty..."
+              placeholder="Search by host name, trail, or specialty..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-guide-cyan bg-white"
             />
           </div>
@@ -203,16 +203,16 @@ export default function VerifiedGuidesPage() {
           </div>
         </div>
 
-        {/* ZONAL SECTIONS FOR VERIFIED GUIDES */}
+        {/* ZONAL SECTIONS FOR VERIFIED HOSTS */}
         {loading ? (
           <div className="py-24 text-center space-y-3">
             <Loader2 className="w-8 h-8 animate-spin text-guide-primary mx-auto" />
-            <p className="text-xs text-neutral-500 font-semibold">Loading verified local guides...</p>
+            <p className="text-xs text-neutral-500 font-semibold">Loading verified local hosts...</p>
           </div>
         ) : filteredGuides.length === 0 ? (
           <div className="py-16 text-center bg-white rounded-3xl border border-neutral-200 p-8 max-w-md mx-auto space-y-3">
             <Users className="w-10 h-10 text-neutral-400 mx-auto" />
-            <h3 className="font-bold text-base text-neutral-800">No Guides Found</h3>
+            <h3 className="font-bold text-base text-neutral-800">No Hosts Found</h3>
             <p className="text-xs text-neutral-500">
               Try adjusting your search query or state selection.
             </p>
@@ -233,7 +233,7 @@ export default function VerifiedGuidesPage() {
                           {zone.title}
                         </h2>
                         <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          {zone.items.length} {zone.items.length === 1 ? 'Guide' : 'Guides'}
+                          {zone.items.length} {zone.items.length === 1 ? 'Host' : 'Hosts'}
                         </span>
                       </div>
                       <p className="text-xs text-neutral-500 mt-0.5">
@@ -244,7 +244,7 @@ export default function VerifiedGuidesPage() {
 
                   {zone.items.length === 0 ? (
                     <div className="py-8 px-4 text-center bg-white/70 rounded-2xl border border-dashed border-neutral-200 text-xs text-neutral-400">
-                      Guides in this zone are currently completing KYC verification. Check back shortly!
+                      Hosts in this zone are currently completing KYC verification. Check back shortly!
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

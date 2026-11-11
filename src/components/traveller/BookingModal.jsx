@@ -83,7 +83,7 @@ export default function BookingModal({ experience, onClose }) {
         experienceTitle: experience.title,
         experienceImage: experience.coverImage || (experience.images?.[0] || ''),
         guideId: experience.guideId,
-        guideName: experience.guideName || 'Verified Guide',
+        guideName: experience.guideName || 'Verified Host',
         travellerId: currentUser.uid,
         travellerName: travellerName || 'Explorer',
         travellerEmail: travellerEmail || currentUser.email,

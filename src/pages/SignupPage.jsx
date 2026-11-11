@@ -300,7 +300,7 @@ export default function SignupPage() {
             </h2>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed">
               {isGuide 
-                ? 'Join our verified guide & host network' 
+                ? 'Join our verified local host network' 
                 : 'Begin your Himalayan discovery journey'}
             </p>
           </div>

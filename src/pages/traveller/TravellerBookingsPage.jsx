@@ -229,7 +229,7 @@ export default function TravellerBookingsPage() {
                         {b.guestCount || b.numberOfTravelers || 1} {(b.guestCount || b.numberOfTravelers) === 1 ? 'Guest' : 'Guests'}
                       </span>
                       <span className="text-neutral-400">
-                        Host: <strong className="text-neutral-700">{b.guideName || 'Verified Guide'}</strong>
+                        Host: <strong className="text-neutral-700">{b.guideName || 'Verified Host'}</strong>
                       </span>
                     </div>
 
