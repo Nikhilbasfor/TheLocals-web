@@ -270,7 +270,7 @@ export default function GuideExperiencesPage() {
                     ) : (
                       <span className="text-[10px] font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800 uppercase tracking-wider flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        PENDING APPROVAL
+                        {exp.isEdited ? 'EDIT UNDER REVIEW' : 'PENDING APPROVAL'}
                       </span>
                     )}
                   </div>
