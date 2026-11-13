@@ -278,14 +278,14 @@ export default function ExploreHomePage() {
         {/* Popular Destinations (2 Dropdowns: Country & State) & Category Filter */}
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-3">
           
-          {/* Row 1: Popular Destinations with 2 Dropdowns (Country & State) */}
-          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+          {/* Row 1: Popular Destinations with 2 Dropdowns (Country & State) - Clean Floating On Top */}
+          <div className="relative z-30 flex items-center gap-2.5 py-1 flex-wrap sm:flex-nowrap">
             <span className="text-xs font-black text-neutral-900 uppercase tracking-wider flex-shrink-0 mr-1">
               POPULAR DESTINATIONS:
             </span>
 
             {/* Dropdown 1: Country Dropdown */}
-            <div className="flex-shrink-0">
+            <div className="relative z-40 flex-shrink-0">
               <SearchableSelect
                 value={selectedCountry === 'All' ? 'All Countries' : selectedCountry}
                 onChange={(val) => {
@@ -307,7 +307,7 @@ export default function ExploreHomePage() {
             </div>
 
             {/* Dropdown 2: State Dropdown */}
-            <div className="flex-shrink-0">
+            <div className="relative z-30 flex-shrink-0">
               <SearchableSelect
                 value={selectedState === 'All' ? 'All States / Regions' : selectedState}
                 onChange={(val) => {
@@ -343,13 +343,13 @@ export default function ExploreHomePage() {
           </div>
 
           {/* Row 2: Category Dropdown with Search & Custom Add + Category Pills */}
-          <div className="flex items-center gap-2 pt-1 flex-wrap sm:flex-nowrap">
+          <div className="relative z-20 flex items-center gap-2 pt-1 flex-wrap sm:flex-nowrap">
             <span className="text-xs font-black text-neutral-900 uppercase tracking-wider flex-shrink-0">
               CATEGORY:
             </span>
 
             {/* Category Searchable Dropdown */}
-            <div className="flex-shrink-0">
+            <div className="relative z-30 flex-shrink-0">
               <SearchableSelect
                 value={selectedCategory === 'All' ? 'All Categories' : selectedCategory}
                 onChange={(val) => {

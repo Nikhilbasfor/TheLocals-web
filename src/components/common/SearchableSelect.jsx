@@ -115,11 +115,11 @@ export default function SearchableSelect({
         />
       </div>
 
-      {/* Dropdown Popup */}
+      {/* Dropdown Popup - Guaranteed Visible On Top */}
       {isOpen && (
-        <div className="absolute z-50 left-0 min-w-[240px] max-w-xs sm:max-w-sm mt-1.5 bg-white rounded-2xl border border-neutral-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute z-[100] left-0 min-w-[260px] max-w-xs sm:max-w-sm mt-1.5 bg-white rounded-2xl border-2 border-neutral-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
           {/* Search Input */}
-          <div className="p-2 border-b border-neutral-100 bg-neutral-50/80">
+          <div className="p-2 border-b border-neutral-100 bg-neutral-50/90">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
               <input
@@ -138,13 +138,13 @@ export default function SearchableSelect({
                   }
                 }}
                 placeholder="Search or add new..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-neutral-200 text-xs font-medium bg-white focus:outline-none focus:ring-1 focus:ring-guide-cyan focus:border-neutral-400"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border-2 border-neutral-200 text-xs font-semibold text-neutral-900 bg-white focus:outline-none focus:border-[#0B3B2C]"
               />
             </div>
           </div>
 
           {/* Options List */}
-          <div className="max-h-56 overflow-y-auto p-1 text-xs">
+          <div className="max-h-64 overflow-y-auto p-1.5 text-xs">
             {/* Custom value option if searched text isn't in list */}
             {allowCustom && searchTerm.trim() && !isExactMatch && (
               <div
