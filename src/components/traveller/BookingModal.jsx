@@ -48,6 +48,7 @@ export default function BookingModal({ experience, onClose }) {
   const pricePerPerson = getPerPersonPrice(guestCount);
   const maxGuests = experience.maxGroupSize || 8;
   const totalPrice = pricePerPerson * guestCount;
+  const isDateBlocked = Boolean(experience?.blockedDates?.includes(startDate));
 
   const handleGuestsChange = (delta) => {
     const next = guestCount + delta;
@@ -65,6 +66,11 @@ export default function BookingModal({ experience, onClose }) {
 
     if (!startDate) {
       setError("Please choose a start date.");
+      return;
+    }
+
+    if (isDateBlocked) {
+      setError(`The host is unavailable on ${startDate}. Please select an alternate date.`);
       return;
     }
 
@@ -107,7 +113,7 @@ export default function BookingModal({ experience, onClose }) {
         travellerPhone: travellerPhone,
         onSuccess: async (razorpayResponse) => {
           // 3. Mark payment as paid in Firestore
-          await bookingService.recordPaymentSuccess(newBooking.id, razorpayResponse.paymentId);
+          await bookingService.recordPaymentSuccess(newBooking.id, razorpayResponse);
           setIsSubmitting(false);
           setBookingSuccess({
             ...newBooking,
@@ -227,9 +233,25 @@ export default function BookingModal({ experience, onClose }) {
                   min={new Date().toISOString().split('T')[0]}
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-200 text-neutral-800 text-sm focus:outline-none focus:ring-2 focus:ring-traveller-mint"
+                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-neutral-800 text-sm focus:outline-none focus:ring-2 ${
+                    isDateBlocked 
+                      ? 'border-rose-400 bg-rose-50/50 focus:ring-rose-400' 
+                      : 'border-neutral-200 focus:ring-traveller-mint'
+                  }`}
                 />
               </div>
+
+              {isDateBlocked && (
+                <div className="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                  <span>The host has blocked {startDate} (busy or booked). Please select another date.</span>
+                </div>
+              )}
+              {experience?.blockedDates?.length > 0 && !isDateBlocked && (
+                <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
+                  <span>✓</span> Host is available on {startDate}
+                </p>
+              )}
             </div>
 
             {/* Guest count */}
@@ -339,14 +361,16 @@ export default function BookingModal({ experience, onClose }) {
             {/* Submit CTA */}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full py-3.5 rounded-xl bg-traveller-forestDark text-white font-bold text-sm uppercase tracking-wider hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+              disabled={isSubmitting || isDateBlocked}
+              className="w-full py-3.5 rounded-xl bg-traveller-forestDark text-white font-bold text-sm uppercase tracking-wider hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Processing Checkout...</span>
                 </>
+              ) : isDateBlocked ? (
+                <span>Host Unavailable on {startDate}</span>
               ) : (
                 <>
                   <CreditCard className="w-4 h-4" />

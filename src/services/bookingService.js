@@ -36,12 +36,18 @@ export const bookingService = {
   },
 
   // Update booking payment info on Razorpay success
-  recordPaymentSuccess: async (bookingId, paymentId) => {
+  recordPaymentSuccess: async (bookingId, paymentDetails) => {
     const docRef = doc(db, BOOKINGS_COL, bookingId);
+    const paymentId = typeof paymentDetails === 'string' ? paymentDetails : paymentDetails?.paymentId;
+    const orderId = typeof paymentDetails === 'object' ? paymentDetails?.orderId : '';
+    const signature = typeof paymentDetails === 'object' ? paymentDetails?.signature : '';
+
     await updateDoc(docRef, {
       paymentStatus: 'paid',
       status: 'confirmed',
-      paymentId: paymentId,
+      paymentId: paymentId || '',
+      orderId: orderId || '',
+      signature: signature || '',
       updatedAt: Date.now()
     });
   },

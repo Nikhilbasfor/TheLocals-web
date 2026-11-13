@@ -160,26 +160,15 @@ export default function GuidePublicProfilePage() {
                 </div>
               </div>
 
-              {/* Quick Contact Buttons */}
+              {/* In-Platform Booking Call-to-Action (Direct Contact Hidden for Platform Integrity) */}
               <div className="flex items-center gap-2">
-                {guide.phone && (
-                  <a
-                    href={`tel:${guide.phone}`}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/60 font-bold text-xs hover:bg-emerald-100 transition-colors"
-                  >
-                    <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Call Host</span>
-                  </a>
-                )}
-                {guide.email && (
-                  <a
-                    href={`mailto:${guide.email}`}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/60 font-bold text-xs hover:bg-sky-100 transition-colors"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-sky-600" />
-                    <span>Email</span>
-                  </a>
-                )}
+                <a
+                  href="#hosted-expeditions"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B3B2C] text-white font-bold text-xs hover:bg-black transition-colors shadow-xs"
+                >
+                  <Compass className="w-4 h-4 text-emerald-300" />
+                  <span>View Expeditions & Book</span>
+                </a>
               </div>
             </div>
 
@@ -218,11 +207,13 @@ export default function GuidePublicProfilePage() {
               </div>
             </div>
 
-            {/* Bio */}
+            {/* Bio (Sanitized to prevent off-platform booking leakage) */}
             <div className="space-y-2 pt-2">
               <h3 className="font-bold text-sm text-neutral-900 font-sans">About {guideName}</h3>
               <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
-                {guide.bio || "Native Himalayan lead specializing in authentic ridge trails, offbeat valleys, and safe mountain expeditions."}
+                {(guide.bio || "Native local host specializing in authentic journeys, offbeat trails, and verified community experiences.")
+                  .replace(/(\+?\d[\d\s-]{8,}\d)/g, '🔒 [Contact details shared upon booking]')
+                  .replace(/([a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+\.[a-zA-Z0-9_-]+)/g, '🔒 [Contact shared upon booking]')}
               </p>
             </div>
 
@@ -244,7 +235,7 @@ export default function GuidePublicProfilePage() {
         </div>
 
         {/* Hosted Expeditions Section */}
-        <div className="space-y-4">
+        <div id="hosted-expeditions" className="space-y-4 scroll-mt-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-black font-sans text-neutral-900">
               Expeditions Hosted by {guideName} ({experiences.length})

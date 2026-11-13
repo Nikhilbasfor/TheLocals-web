@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import CinematicScenicBackground from '../components/common/CinematicScenicBackground';
+import { locationCategoryService } from '../services/locationCategoryService';
 import { 
   COUNTRY_LIST, 
   INDIAN_STATES_AND_UTS, 
@@ -82,14 +83,9 @@ export default function SignupPage() {
 
   const isGuide = activeRole === 'guide';
 
-  // Available states based on country
-  const availableStates = country === 'India'
-    ? INDIAN_STATES_AND_UTS
-    : country === 'Nepal'
-      ? NEPAL_REGIONS
-      : country === 'Bhutan'
-        ? BHUTAN_REGIONS
-        : ['All Regions'];
+  // Available countries & states based on country (Global coverage)
+  const allCountries = locationCategoryService.getCountries();
+  const availableStates = locationCategoryService.getStatesForCountry(country);
 
   // Available cities based on selected state
   const availableCities = STATE_CITIES_MAP[state] || [];
@@ -569,7 +565,7 @@ export default function SignupPage() {
                     </div>
                   </div>
 
-                  {/* Country */}
+                  {/* Country (Global) */}
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
                       Country *
@@ -579,15 +575,14 @@ export default function SignupPage() {
                       onChange={(e) => {
                         const newCountry = e.target.value;
                         setCountry(newCountry);
-                        if (newCountry === 'India') setState('Uttarakhand');
-                        else if (newCountry === 'Nepal') setState(NEPAL_REGIONS[0]);
-                        else if (newCountry === 'Bhutan') setState(BHUTAN_REGIONS[0]);
+                        const newStates = locationCategoryService.getStatesForCountry(newCountry);
+                        setState(newStates[0] || 'Main Region');
                       }}
                       className="w-full px-3 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     >
-                      {COUNTRY_LIST.map((c) => (
-                        <option key={c.name} value={c.name} className="bg-neutral-900 text-white">
-                          {c.flag} {c.name}
+                      {allCountries.map((c) => (
+                        <option key={c} value={c} className="bg-neutral-900 text-white">
+                          {c}
                         </option>
                       ))}
                     </select>

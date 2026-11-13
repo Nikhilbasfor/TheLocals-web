@@ -65,6 +65,14 @@ export default function ItineraryTimeline({ days = [], legacyItinerary = [] }) {
               {isOpen && (
                 <div className="px-5 pb-5 pt-1 border-t border-neutral-100 space-y-4 bg-neutral-50/30">
                   
+                  {/* Day Overview Description */}
+                  {(day.dayDescription || day.description) && (
+                    <div className="bg-white p-3.5 rounded-xl border border-neutral-200/80 text-xs text-neutral-700 leading-relaxed font-sans shadow-2xs mt-2">
+                      <span className="font-bold text-neutral-900 block mb-1">Day Overview:</span>
+                      <p className="whitespace-pre-line">{day.dayDescription || day.description}</p>
+                    </div>
+                  )}
+
                   {/* Day Metadata Chips (Accommodation, Meals, Transport, Overnight) */}
                   <div className="flex flex-wrap gap-2 pt-2">
                     {day.accommodation && (

@@ -527,6 +527,16 @@ export default function ExperienceDetailPage() {
                 </div>
               </div>
 
+              {/* Host Availability Status */}
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-900">
+                <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                <span>
+                  {experience.blockedDates?.length > 0 
+                    ? `Host Calendar Open (${experience.blockedDates.length} date${experience.blockedDates.length === 1 ? '' : 's'} blocked)`
+                    : 'Host Available for Instant Booking'}
+                </span>
+              </div>
+
               <button
                 onClick={() => setBookingModalOpen(true)}
                 className="w-full py-3.5 rounded-xl bg-traveller-forestDark text-white font-bold text-sm uppercase tracking-wider hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg"

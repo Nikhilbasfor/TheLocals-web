@@ -278,8 +278,8 @@ export default function ExploreHomePage() {
         {/* Popular Destinations (2 Dropdowns: Country & State) & Category Filter */}
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 mt-4 sm:mt-6 space-y-3">
           
-          {/* Row 1: Popular Destinations with 2 Dropdowns (Country & State) + Destination Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          {/* Row 1: Popular Destinations with 2 Dropdowns (Country & State) */}
+          <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
             <span className="text-xs font-black text-neutral-900 uppercase tracking-wider flex-shrink-0 mr-1">
               POPULAR DESTINATIONS:
             </span>
@@ -292,6 +292,7 @@ export default function ExploreHomePage() {
                   const countryVal = (val === 'All Countries' || val === 'All') ? 'All' : val;
                   setSelectedCountry(countryVal);
                   setSelectedState('All');
+                  setStates(locationCategoryService.getStatesForCountry(countryVal));
                 }}
                 onAddCustom={async (newCountry) => {
                   await locationCategoryService.saveCountry(newCountry);
@@ -325,39 +326,17 @@ export default function ExploreHomePage() {
               />
             </div>
 
-            {/* Quick 1-Click Destination Pills (NO 'All' Section) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {states
-                .filter(dest => dest !== 'All' && dest !== 'All States' && dest !== 'All States / Regions' && dest !== 'All Countries')
-                .slice(0, 10)
-                .map((dest) => {
-                  const isActive = selectedState === dest;
-                  return (
-                    <button
-                      key={dest}
-                      onClick={() => setSelectedState(isActive ? 'All' : dest)}
-                      className={`text-xs font-extrabold px-3.5 py-1.5 rounded-xl flex-shrink-0 transition-all ${
-                        isActive
-                          ? 'bg-[#0B3B2C] text-white border-2 border-[#0B3B2C] shadow-sm'
-                          : 'bg-white border-2 border-neutral-300 text-neutral-950 hover:border-neutral-900 shadow-2xs'
-                      }`}
-                    >
-                      {dest}
-                    </button>
-                  );
-                })}
-            </div>
-
             {/* Clear Location Button if filter active */}
             {(selectedCountry !== 'All' || selectedState !== 'All') && (
               <button
                 onClick={() => {
                   setSelectedCountry('All');
                   setSelectedState('All');
+                  setStates(locationCategoryService.getStatesForCountry('All'));
                 }}
-                className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 ml-1 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-full border border-red-200 transition-colors shrink-0"
+                className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1 ml-1 bg-red-50 hover:bg-red-100 px-2.5 py-1.5 rounded-xl border border-red-200 transition-colors shrink-0"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5" />
                 <span>Clear Location</span>
               </button>
             )}
@@ -444,12 +423,14 @@ export default function ExploreHomePage() {
               <button
                 onClick={() => {
                   setSearchTerm('');
-                  setSelectedCategory('All');
+                  setSelectedCountry('All');
                   setSelectedState('All');
+                  setSelectedCategory('All');
                   setSelectedDestination('All');
                   setMaxPrice(500000);
+                  setStates(locationCategoryService.getStatesForCountry('All'));
                 }}
-                className="mt-2 text-xs font-bold px-4 py-2 rounded-xl bg-traveller-forestDark text-white hover:bg-black"
+                className="mt-2 text-xs font-bold px-4 py-2 rounded-xl bg-traveller-forestDark text-white hover:bg-black transition-colors"
               >
                 Clear All Filters
               </button>

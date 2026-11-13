@@ -28,6 +28,7 @@ import {
   AlertCircle,
   HelpCircle,
   Calendar,
+  CalendarX,
   DollarSign,
   Package,
   ShieldAlert,
@@ -39,7 +40,9 @@ import {
   Luggage,
   Lock,
   Bookmark,
-  Send
+  Send,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 import SearchableSelect from '../../components/common/SearchableSelect';
 import { locationCategoryService } from '../../services/locationCategoryService';
@@ -89,6 +92,10 @@ export default function CreateEditExperiencePage() {
   const [meetingPointMapsUrl, setMeetingPointMapsUrl] = useState('');
   const [existingStatus, setExistingStatus] = useState('');
 
+  // Host Availability & Blocked Dates (for individual hosts)
+  const [blockedDates, setBlockedDates] = useState([]);
+  const [newBlockedDate, setNewBlockedDate] = useState('');
+
   // Media
   const [coverImage, setCoverImage] = useState('');
   const [galleryImages, setGalleryImages] = useState([]);
@@ -109,6 +116,7 @@ export default function CreateEditExperiencePage() {
     {
       dayNumber: 1,
       dayTitle: 'Arrival & Expedition Briefing',
+      dayDescription: 'Arrive at the base location, meet your local host, settle into authentic lodging, and review trail briefing over local herbal tea.',
       accommodation: 'Local Homestay / Eco Lodge',
       accommodationMapsUrl: '',
       overnightStay: '',
@@ -210,6 +218,7 @@ export default function CreateEditExperiencePage() {
           if (data.inclusions?.length) setInclusions(data.inclusions);
           if (data.exclusions?.length) setExclusions(data.exclusions);
           if (data.thingsToCarry?.length) setThingsToCarry(data.thingsToCarry);
+          if (data.blockedDates && Array.isArray(data.blockedDates)) setBlockedDates(data.blockedDates);
 
           // Configure mode based on what exists
           const hasDaysData = data.days && data.days.length > 0 && data.days.some(d => d.dayTitle?.trim() || d.activities?.length > 0);
@@ -416,6 +425,33 @@ export default function CreateEditExperiencePage() {
     });
   };
 
+  // Slide / Reorder Activities Up & Down within a Day
+  const moveActivity = (dayIndex, fromIndex, toIndex) => {
+    setDays(prev => {
+      const updated = [...prev];
+      const activities = [...(updated[dayIndex].activities || [])];
+      if (toIndex < 0 || toIndex >= activities.length) return prev;
+      const [moved] = activities.splice(fromIndex, 1);
+      activities.splice(toIndex, 0, moved);
+      updated[dayIndex] = {
+        ...updated[dayIndex],
+        activities
+      };
+      return updated;
+    });
+  };
+
+  // Reorder Days Up & Down
+  const moveDay = (fromIndex, toIndex) => {
+    setDays(prev => {
+      if (toIndex < 0 || toIndex >= prev.length) return prev;
+      const updated = [...prev];
+      const [moved] = updated.splice(fromIndex, 1);
+      updated.splice(toIndex, 0, moved);
+      return updated.map((d, i) => ({ ...d, dayNumber: i + 1 }));
+    });
+  };
+
   // Inclusions & Exclusions & Things To Carry Handlers
   const handleAddInclusion = (e) => {
     e?.preventDefault();
@@ -494,6 +530,8 @@ export default function CreateEditExperiencePage() {
         guideImage: userProfile?.profilePicUrl || currentUser.photoURL || '',
         guideExperienceYears: userProfile?.experienceYears || 2,
         guidePhone: userProfile?.phone || '',
+        hostType: userProfile?.hostType || 'individual',
+        blockedDates: blockedDates || [],
         status: 'draft'
       };
 
@@ -576,6 +614,8 @@ export default function CreateEditExperiencePage() {
         guideImage: userProfile?.profilePicUrl || currentUser.photoURL || '',
         guideExperienceYears: userProfile?.experienceYears || 2,
         guidePhone: userProfile?.phone || '',
+        hostType: userProfile?.hostType || 'individual',
+        blockedDates: blockedDates || [],
         status: 'pending',
         itineraryStatus: 'pending',
         itineraryVerified: false,
@@ -1055,7 +1095,7 @@ export default function CreateEditExperiencePage() {
               <div className="space-y-6">
                 {days.map((day, dayIdx) => (
                   <div key={dayIdx} className="p-5 rounded-2xl border border-neutral-200 bg-neutral-50/60 space-y-4">
-                    {/* Day Title Bar */}
+                    {/* Day Title Bar with Reorder and Delete Controls */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-200/80">
                       <div className="flex items-center gap-2.5 flex-1">
                         <span className="w-8 h-8 rounded-xl bg-guide-navy text-white text-xs font-extrabold flex items-center justify-center flex-shrink-0 shadow-xs">
@@ -1070,17 +1110,55 @@ export default function CreateEditExperiencePage() {
                         />
                       </div>
 
-                      {days.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeDay(dayIdx)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center gap-1 text-xs font-semibold self-end sm:self-center transition-colors"
-                          title="Remove Day"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          <span>Remove Day</span>
-                        </button>
-                      )}
+                      <div className="flex items-center gap-1.5 self-end sm:self-center">
+                        {/* Day Slide Up / Down */}
+                        <div className="flex items-center gap-1 bg-white border border-neutral-200 p-0.5 rounded-lg shadow-2xs">
+                          <button
+                            type="button"
+                            disabled={dayIdx === 0}
+                            onClick={() => moveDay(dayIdx, dayIdx - 1)}
+                            className="p-1 rounded text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            title="Move Day Up"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={dayIdx === days.length - 1}
+                            onClick={() => moveDay(dayIdx, dayIdx + 1)}
+                            className="p-1 rounded text-neutral-600 hover:bg-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                            title="Move Day Down"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        {days.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeDay(dayIdx)}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center gap-1 text-xs font-semibold transition-colors"
+                            title="Remove Day"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span className="hidden sm:inline">Remove</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Day Overview Description (The Doing) */}
+                    <div>
+                      <label className="block text-[11px] font-bold uppercase text-neutral-500 mb-1">
+                        Day {day.dayNumber || dayIdx + 1} Overview & The Doing (Description) *
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={day.dayDescription || ''}
+                        onChange={(e) => updateDayField(dayIdx, 'dayDescription', e.target.value)}
+                        placeholder={`Describe what travellers will do on Day ${day.dayNumber || dayIdx + 1} (e.g. scenic ridge hike, alpine lake picnic, and evening storytelling around local hearth)...`}
+                        className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-800 bg-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-guide-primary font-sans"
+                      />
                     </div>
 
                     {/* Accommodation & Lodging Information */}
@@ -1184,7 +1262,47 @@ export default function CreateEditExperiencePage() {
                       ) : (
                         <div className="space-y-3">
                           {day.activities.map((act, actIdx) => (
-                            <div key={actIdx} className="p-3.5 rounded-xl bg-white border border-neutral-200 space-y-2 shadow-2xs">
+                            <div key={actIdx} className="p-3.5 rounded-xl bg-white border border-neutral-200 space-y-2.5 shadow-2xs">
+                              {/* Slide & Reorder Bar */}
+                              <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-800">
+                                    Activity #{actIdx + 1}
+                                  </span>
+                                  <div className="flex items-center gap-1 bg-neutral-50 border border-neutral-200 p-0.5 rounded-lg">
+                                    <button
+                                      type="button"
+                                      disabled={actIdx === 0}
+                                      onClick={() => moveActivity(dayIdx, actIdx, actIdx - 1)}
+                                      className="px-1.5 py-0.5 rounded text-neutral-700 hover:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-0.5 text-[10px] font-bold"
+                                      title="Slide Activity Up"
+                                    >
+                                      <ArrowUp className="w-3 h-3" />
+                                      <span>Up</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={actIdx === day.activities.length - 1}
+                                      onClick={() => moveActivity(dayIdx, actIdx, actIdx + 1)}
+                                      className="px-1.5 py-0.5 rounded text-neutral-700 hover:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-0.5 text-[10px] font-bold"
+                                      title="Slide Activity Down"
+                                    >
+                                      <ArrowDown className="w-3 h-3" />
+                                      <span>Down</span>
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => removeActivityFromDay(dayIdx, actIdx)}
+                                  className="p-1 text-neutral-400 hover:text-rose-500 rounded transition-colors"
+                                  title="Remove Activity"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+
                               <div className="flex items-center gap-2">
                                 <input
                                   type="text"
@@ -1200,30 +1318,22 @@ export default function CreateEditExperiencePage() {
                                   placeholder="Activity Title (e.g. Guided Nature Trail to Dzukou Lily Ridge)"
                                   className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs font-bold text-neutral-800"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() => removeActivityFromDay(dayIdx, actIdx)}
-                                  className="p-1.5 text-neutral-400 hover:text-rose-500 rounded-lg transition-colors"
-                                  title="Remove Activity"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
                               </div>
 
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div className="space-y-2">
                                 <input
                                   type="text"
                                   value={act.location || ''}
                                   onChange={(e) => updateActivityField(dayIdx, actIdx, 'location', e.target.value)}
                                   placeholder="Location / Spot (e.g. Jakhama Trailhead)"
-                                  className="px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs text-neutral-600"
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs text-neutral-600 bg-white"
                                 />
-                                <input
-                                  type="text"
+                                <textarea
+                                  rows={2}
                                   value={act.description || ''}
                                   onChange={(e) => updateActivityField(dayIdx, actIdx, 'description', e.target.value)}
-                                  placeholder="Short briefing or instructions for travellers..."
-                                  className="px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs text-neutral-600"
+                                  placeholder="Describe the activity, key instructions, or what travellers will experience..."
+                                  className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs text-neutral-800 bg-white placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-guide-primary font-sans"
                                 />
                               </div>
                             </div>
@@ -1716,6 +1826,77 @@ export default function CreateEditExperiencePage() {
               placeholder="State your cancellation guidelines, refund timelines, weather contingency policy, and any specific terms for travellers on this itinerary (200-300 words recommended)..."
               className="w-full px-4 py-3 rounded-2xl border border-neutral-200 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-guide-primary bg-white text-neutral-800 placeholder:text-neutral-400 font-sans"
             />
+          </div>
+
+          {/* Section 7: Host Availability & Blocked Dates (For Individual Hosts) */}
+          <div className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-3">
+              <div>
+                <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider block">
+                  CALENDAR & AVAILABILITY
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 font-sans flex items-center gap-2">
+                  <CalendarX className="w-5 h-5 text-amber-600" />
+                  <span>Host Availability & Blocked Dates</span>
+                </h3>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  We don’t need calendars for organisations, but individual hosts can block specific dates when busy, away, or booked offline.
+                </p>
+              </div>
+
+              <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 self-start sm:self-auto">
+                {blockedDates.length} Date{blockedDates.length === 1 ? '' : 's'} Blocked
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
+              <input
+                type="date"
+                min={new Date().toISOString().split('T')[0]}
+                value={newBlockedDate}
+                onChange={(e) => setNewBlockedDate(e.target.value)}
+                className="w-full sm:w-64 px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (newBlockedDate && !blockedDates.includes(newBlockedDate)) {
+                    setBlockedDates([...blockedDates, newBlockedDate].sort());
+                    setNewBlockedDate('');
+                  }
+                }}
+                disabled={!newBlockedDate}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Block This Date</span>
+              </button>
+            </div>
+
+            {blockedDates.length === 0 ? (
+              <p className="text-xs text-neutral-400 italic bg-neutral-50 p-3.5 rounded-2xl border border-neutral-200/60">
+                No dates blocked. This experience is open for booking on all upcoming dates.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {blockedDates.map((dt) => (
+                  <span
+                    key={dt}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold shadow-2xs"
+                  >
+                    <span>🚫 {dt}</span>
+                    <button
+                      type="button"
+                      onClick={() => setBlockedDates(blockedDates.filter(d => d !== dt))}
+                      className="text-rose-500 hover:text-rose-800 transition-colors"
+                      title="Unblock date"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Bottom Save Action */}

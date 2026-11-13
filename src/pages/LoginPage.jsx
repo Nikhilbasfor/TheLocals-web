@@ -11,6 +11,7 @@ import {
   BHUTAN_REGIONS, 
   STATE_CITIES_MAP 
 } from '../data/geoData';
+import { locationCategoryService } from '../services/locationCategoryService';
 import { 
   Phone, 
   KeyRound, 
@@ -27,7 +28,8 @@ import {
   Award,
   Sparkles,
   Compass,
-  Backpack
+  Backpack,
+  Globe
 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -378,13 +380,8 @@ export default function LoginPage() {
     }
   };
 
-  const availableStates = complCountry === 'India' 
-    ? INDIAN_STATES_AND_UTS 
-    : complCountry === 'Nepal' 
-      ? NEPAL_REGIONS 
-      : complCountry === 'Bhutan' 
-        ? BHUTAN_REGIONS 
-        : ['All Regions'];
+  const allCountries = locationCategoryService.getCountries();
+  const availableStates = locationCategoryService.getStatesForCountry(complCountry);
 
   return (
     <CinematicScenicBackground
@@ -709,38 +706,58 @@ export default function LoginPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
+                {/* Global Country & State Selection */}
+                <div className="space-y-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
-                      State / Region *
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1 flex items-center gap-1">
+                      <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Country *</span>
                     </label>
                     <select
-                      value={complState}
+                      value={complCountry}
                       onChange={(e) => {
-                        setComplState(e.target.value);
-                        const cities = STATE_CITIES_MAP[e.target.value] || [];
-                        setComplCity(cities[0] || '');
+                        const newC = e.target.value;
+                        setComplCountry(newC);
+                        const newStates = locationCategoryService.getStatesForCountry(newC);
+                        setComplState(newStates[0] || 'Main Region');
                       }}
-                      className="w-full px-2 py-2 rounded-xl bg-neutral-800 border border-white/20 text-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                      className="w-full px-3 py-2 rounded-xl bg-neutral-800 border border-white/20 text-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     >
-                      {availableStates.map((s) => (
-                        <option key={s} value={s}>{s}</option>
+                      {allCountries.map((c) => (
+                        <option key={c} value={c}>{c}</option>
                       ))}
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
-                      City / Base Town *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={complCity}
-                      onChange={(e) => setComplCity(e.target.value)}
-                      placeholder="e.g. Dehradun / Paro"
-                      className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
+                        State / Region *
+                      </label>
+                      <select
+                        value={complState}
+                        onChange={(e) => setComplState(e.target.value)}
+                        className="w-full px-2 py-2 rounded-xl bg-neutral-800 border border-white/20 text-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                      >
+                        {availableStates.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
+                        City / Base Town *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={complCity}
+                        onChange={(e) => setComplCity(e.target.value)}
+                        placeholder="e.g. Dehradun / Paro"
+                        className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                      />
+                    </div>
                   </div>
                 </div>
 
