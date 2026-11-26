@@ -605,7 +605,7 @@ export default function CreateEditExperiencePage() {
         await experienceService.createExperience(payload);
       }
 
-      alert("Itinerary draft saved! You can resume and edit anytime from your dashboard.");
+      alert("Itinerary saved as Draft! You can continue editing this draft directly anytime from your Host Portal under Drafts & In Review.");
       navigate('/guide/experiences');
     } catch (err) {
       console.error("Save draft error:", err);
@@ -629,14 +629,16 @@ export default function CreateEditExperiencePage() {
     }
 
     const hasDaysFilled = days.some(d => d.dayTitle?.trim() || (d.activities && d.activities.some(a => a.activityTitle?.trim())));
-    const hasPdfAttached = Boolean(pdfUrl?.trim());
 
-    if (!hasDaysFilled && !hasPdfAttached) {
-      const proceed = window.confirm(
-        "Notice: You haven't added any Day-by-Day schedule details or uploaded an Itinerary PDF brochure.\n\nWe recommend providing at least one format so travellers understand the journey plan. Do you want to submit anyway?"
-      );
-      if (!proceed) return;
+    if (!hasDaysFilled) {
+      alert("Please fill in the Day-by-Day schedule details (Day title and routine activities) so travellers can review the expedition plan.");
+      return;
     }
+
+    const confirmFinal = window.confirm(
+      "Submit for Verification is final.\n\nOnce submitted, this itinerary will be sent to the admin for review and CANNOT be edited until approved.\n\nClick OK to submit for final verification, or Cancel if you want to keep editing / save as draft."
+    );
+    if (!confirmFinal) return;
 
     setIsSubmitting(true);
     try {
@@ -748,26 +750,28 @@ export default function CreateEditExperiencePage() {
               type="button"
               onClick={handleSaveDraft}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-1.5 shadow-2xs disabled:opacity-50 transition-colors"
+              className="px-4 py-2 rounded-xl border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-2xs disabled:opacity-50 transition-colors"
+              title="Save draft to continue editing anytime"
             >
-              <Bookmark className="w-3.5 h-3.5 text-neutral-500" />
-              <span>Save Draft</span>
+              <Bookmark className="w-3.5 h-3.5 text-neutral-600" />
+              <span>Save as Draft (Edit Later)</span>
             </button>
             <button
               type="button"
               onClick={handleSaveExperience}
               disabled={isSubmitting}
               className="px-5 py-2 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition-colors"
+              title="Submit for final verification (No more editing once submitted)"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving...</span>
+                  <span>Submitting...</span>
                 </>
               ) : (
                 <>
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isEditing ? 'Save & Submit for Verification' : 'Submit for Approval'}</span>
+                  <span>Submit for Verification (Final)</span>
                 </>
               )}
             </button>
@@ -1585,142 +1589,6 @@ export default function CreateEditExperiencePage() {
               </div>
             </div>
 
-          {/* Section: ITINERARY PDF UPLOAD (OPTIONAL) */}
-          <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 space-y-6 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-base text-neutral-900 flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-guide-navy" />
-                    Itinerary Brochure (PDF)
-                  </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 border border-neutral-200">
-                    Optional
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  Attach a ready-made PDF brochure if you have one. Travellers can download and view this document directly.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowSamplePdfModal(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-guide-navy hover:bg-cyan-100 font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors self-start sm:self-auto"
-              >
-                <Eye className="w-3.5 h-3.5 text-cyan-600" />
-                <span>View Sample PDF Format</span>
-              </button>
-            </div>
-
-            {/* PDF UPLOAD BOX */}
-            <div className="space-y-3">
-              <label className="block text-xs font-bold uppercase text-neutral-700">
-                Itinerary PDF Document (Optional)
-              </label>
-
-                {pdfUrl ? (
-                  <div className="p-4 rounded-2xl bg-emerald-50/80 border-2 border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                        <FileText className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <span className="text-sm font-bold text-emerald-950 block truncate max-w-md">
-                          {pdfName || 'Itinerary_Brochure.pdf'}
-                        </span>
-                        <span className="text-xs text-emerald-700 flex items-center gap-1 font-medium mt-0.5">
-                          <Check className="w-3.5 h-3.5" />
-                          PDF attached and ready for travellers
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={pdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs"
-                      >
-                        <Eye className="w-4 h-4" />
-                        <span>View PDF</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => { setPdfUrl(''); setPdfName(''); }}
-                        className="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold flex items-center gap-1.5 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>Remove</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-8 rounded-2xl border-2 border-dashed border-neutral-300 hover:border-guide-primary text-center space-y-4 transition-colors bg-neutral-50/50">
-                    <div className="w-12 h-12 rounded-2xl bg-guide-primary/10 text-guide-primary mx-auto flex items-center justify-center">
-                      <FileDown className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-neutral-800">
-                        Upload your Full Itinerary Brochure (PDF)
-                      </p>
-                      <p className="text-xs text-neutral-500 mt-1 max-w-md mx-auto">
-                        Travellers will directly read and download this verified document containing the full schedule, inclusions, pricing, and rules.
-                      </p>
-                    </div>
-
-                    <label className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-guide-primary hover:bg-guide-headerDark text-white text-xs font-bold cursor-pointer transition-colors shadow-md">
-                      {uploadingPdf ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Uploading PDF Document...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="w-4 h-4" />
-                          <span>Choose PDF File</span>
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept="application/pdf"
-                        disabled={uploadingPdf}
-                        className="hidden"
-                        onChange={(e) => handlePdfUpload(e.target.files?.[0])}
-                      />
-                    </label>
-
-                    <div className="pt-2">
-                      <span className="text-[11px] text-neutral-400 block mb-1">Or paste an existing PDF URL:</span>
-                      <div className="flex max-w-md mx-auto gap-2">
-                        <input
-                          type="url"
-                          placeholder="https://.../itinerary.pdf"
-                          value={customPdfUrl}
-                          onChange={(e) => setCustomPdfUrl(e.target.value)}
-                          className="flex-1 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs bg-white"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (customPdfUrl.trim()) {
-                              setPdfUrl(customPdfUrl.trim());
-                              setPdfName('Attached_Itinerary.pdf');
-                              setCustomPdfUrl('');
-                            }
-                          }}
-                          className="px-3.5 py-1.5 rounded-xl bg-neutral-800 text-white text-xs font-bold"
-                        >
-                          Attach
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
           {/* Section 4: Meeting Spot, Hotels & Google Maps */}
           <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 space-y-5 shadow-xs">
             <h3 className="font-bold text-base text-neutral-900 flex items-center gap-2">
@@ -2198,28 +2066,28 @@ export default function CreateEditExperiencePage() {
               type="button"
               onClick={handleSaveDraft}
               disabled={isSubmitting}
-              className="px-6 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-700 font-bold text-xs uppercase tracking-wider hover:bg-neutral-50 flex items-center gap-2 shadow-2xs disabled:opacity-50 transition-colors"
+              className="px-6 py-3 rounded-xl border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100 font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-2xs disabled:opacity-50 transition-colors"
+              title="Save draft to continue editing anytime"
             >
-              <Bookmark className="w-4 h-4 text-neutral-500" />
-              <span>Save as Draft</span>
+              <Bookmark className="w-4 h-4 text-neutral-600" />
+              <span>Save as Draft (Edit Later)</span>
             </button>
 
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-8 py-3 rounded-xl bg-guide-primary text-white font-bold text-xs uppercase tracking-wider hover:bg-guide-headerDark flex items-center gap-2 shadow-lg disabled:opacity-50 transition-colors"
+              title="Submit for final verification (No more editing once submitted)"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Saving...</span>
+                  <span>Submitting...</span>
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>
-                    {isEditing ? 'Save & Submit for Verification' : 'Submit Itinerary to Admin'}
-                  </span>
+                  <span>Submit for Verification (Final)</span>
                 </>
               )}
             </button>
@@ -2228,89 +2096,6 @@ export default function CreateEditExperiencePage() {
         </form>
 
       </main>
-
-      {/* SAMPLE PDF FORMAT REFERENCE MODAL */}
-      {showSamplePdfModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl relative">
-            <button
-              type="button"
-              onClick={() => setShowSamplePdfModal(false)}
-              className="absolute top-5 right-5 p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="space-y-1">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-cyan-700 bg-cyan-50 px-2.5 py-0.5 rounded-md">
-                Standard Itinerary Reference
-              </span>
-              <h2 className="text-xl font-black text-neutral-900">
-                Sample Itinerary PDF Architecture
-              </h2>
-              <p className="text-xs text-neutral-500">
-                Reference layout based on the 19-Page "Hornbill Festival & Nagaland Magic" Guide Brochure.
-              </p>
-            </div>
-
-            <div className="space-y-4 text-xs">
-              <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200/80 space-y-2">
-                <span className="font-extrabold text-neutral-900 flex items-center gap-2 text-sm">
-                  <Calendar className="w-4 h-4 text-guide-primary" />
-                  Pages 1–9: Cover, Brief & Day-by-Day Flow
-                </span>
-                <ul className="list-disc pl-5 space-y-1 text-neutral-600">
-                  <li><strong>Cover:</strong> Title, dates, duration (e.g. 6N/7D), pickup & drop location, host contact & Instagram handle.</li>
-                  <li><strong>Brief Itinerary:</strong> High-level summary of Day 1 through Day 7.</li>
-                  <li><strong>Detailed Itinerary:</strong> Daily morning-to-night breakdown, hike duration, highlights, and overnight stay accommodation.</li>
-                </ul>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-2">
-                <span className="font-extrabold text-emerald-950 flex items-center gap-2 text-sm">
-                  <Package className="w-4 h-4 text-emerald-700" />
-                  Page 10: Inclusions & Exclusions Checklist
-                </span>
-                <p className="text-neutral-600">
-                  Clearly separates included items (e.g., Tempo Traveller transport, 6-night stays, breakfasts, captains, local guides, sightseeing entry) from exclusions (extra meals, travel insurance, festival entry passes, emergency costs).
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-amber-50/50 border border-amber-200/80 space-y-2">
-                <span className="font-extrabold text-amber-950 flex items-center gap-2 text-sm">
-                  <DollarSign className="w-4 h-4 text-amber-700" />
-                  Page 11: Cost Per Person & Booking Terms
-                </span>
-                <p className="text-neutral-600">
-                  Specifies room-sharing rates (Double sharing ₹52,999, Triple sharing ₹48,999), seat deposit advance amount (₹20,000), payment GPay & bank IFSC details, and strictly non-refundable cancellation terms.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-sky-50/50 border border-sky-200/80 space-y-2">
-                <span className="font-extrabold text-sky-950 flex items-center gap-2 text-sm">
-                  <ShieldAlert className="w-4 h-4 text-sky-700" />
-                  Pages 12–19: Things to Carry, Rules, FAQs & Host Bio
-                </span>
-                <ul className="list-disc pl-5 space-y-1 text-neutral-600">
-                  <li><strong>Things to Carry:</strong> Trekking shoes, warm fleeces, rucksacks, headlamp, and power banks.</li>
-                  <li><strong>Rules & Manners:</strong> Mountain etiquette, vehicle rules, alcohol/smoking bans, and local cultural trivia.</li>
-                  <li><strong>FAQs:</strong> Permits required (ILP/FRO), network coverage (BSNL/Airtel), ATM availability, safety, and host introductions.</li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setShowSamplePdfModal(false)}
-                className="px-6 py-2.5 rounded-xl bg-neutral-900 text-white font-bold text-xs"
-              >
-                Close & Return to Editor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <BottomNav />
       <Footer />

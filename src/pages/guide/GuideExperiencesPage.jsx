@@ -270,7 +270,7 @@ export default function GuideExperiencesPage() {
                     ) : (
                       <span className="text-[10px] font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-800 uppercase tracking-wider flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {exp.isEdited ? 'EDIT UNDER REVIEW' : 'PENDING APPROVAL'}
+                        {exp.isEdited ? 'EDIT UNDER REVIEW (FINAL)' : 'SUBMITTED (IN REVIEW)'}
                       </span>
                     )}
                   </div>
@@ -336,21 +336,44 @@ export default function GuideExperiencesPage() {
                       </Link>
                     </div>
 
-                    {/* Edit & Delete directly side-by-side beside the itinerary */}
+                    {/* Edit & Delete side-by-side: Edit only available for drafts/feedback; final submissions are locked */}
                     <div className="flex items-center gap-2">
-                      <Link
-                        to={`/guide/edit-experience/${exp.id}`}
-                        className={`text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs ${
-                          isApproved
-                            ? 'bg-guide-headerNavy hover:bg-neutral-800 text-white'
-                            : hasFeedback 
-                              ? 'bg-amber-600 hover:bg-amber-700 text-white' 
-                              : (isDraft ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-guide-headerNavy hover:bg-black text-white')
-                        }`}
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                        <span>{isApproved ? 'Edit Itinerary' : (hasFeedback ? 'Edit & Resubmit' : (isDraft ? 'Continue Draft' : 'Edit Submission'))}</span>
-                      </Link>
+                      {isDraft ? (
+                        <Link
+                          to={`/guide/edit-experience/${exp.id}`}
+                          className="text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition-colors"
+                          title="Edit this saved draft"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>Edit Draft</span>
+                        </Link>
+                      ) : hasFeedback ? (
+                        <Link
+                          to={`/guide/edit-experience/${exp.id}`}
+                          className="text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors"
+                          title="Edit and address admin feedback"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>Edit & Resubmit</span>
+                        </Link>
+                      ) : isApproved ? (
+                        <Link
+                          to={`/guide/edit-experience/${exp.id}`}
+                          className="text-xs font-bold px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 bg-guide-headerNavy hover:bg-neutral-800 text-white shadow-xs transition-colors"
+                          title="Edit published itinerary"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>Edit Itinerary</span>
+                        </Link>
+                      ) : (
+                        <div
+                          title="This itinerary has been submitted for verification. It is final and locked while under admin review."
+                          className="text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 bg-neutral-100 text-neutral-500 border border-neutral-200 select-none cursor-not-allowed"
+                        >
+                          <Lock className="w-3.5 h-3.5 text-neutral-400" />
+                          <span>Final (In Review)</span>
+                        </div>
+                      )}
 
                       <button
                         type="button"
