@@ -328,6 +328,57 @@ export default function ExperienceDetailPage() {
               </div>
             )}
 
+            {/* Scheduled Fixed Departures Card (For Fixed Batch Expeditions) */}
+            {experience.departureType === 'fixed' && experience.fixedDepartureDates?.length > 0 && (
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50 via-indigo-50/30 to-white border border-sky-200/90 shadow-xs space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-100 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
+                      <Calendar className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-sm text-sky-950">
+                        Scheduled Fixed Departure Dates
+                      </h4>
+                      <p className="text-[11px] text-sky-700">
+                        This expedition departs on fixed scheduled batches. Choose your preferred batch to book.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-sky-100 text-sky-900 border border-sky-200 self-start sm:self-auto">
+                    {experience.fixedDepartureDates.length} Upcoming Batches
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pt-1">
+                  {experience.fixedDepartureDates.map((batch, bIdx) => {
+                    const bDate = typeof batch === 'string' ? batch : batch.date;
+                    const bLabel = typeof batch === 'object' ? batch.batchLabel : '';
+                    const bSeats = typeof batch === 'object' ? batch.seatsAvailable : null;
+                    return (
+                      <div
+                        key={bIdx}
+                        className="p-3 rounded-xl border border-sky-200/80 bg-white shadow-2xs space-y-1"
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-black text-neutral-900">
+                          <Calendar className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
+                          <span>{bDate}</span>
+                        </div>
+                        {bLabel && (
+                          <p className="text-[11px] font-semibold text-sky-900 truncate">
+                            🏷️ {bLabel}
+                          </p>
+                        )}
+                        <span className="inline-block text-[10px] text-neutral-500 bg-neutral-100 px-2 py-0.5 rounded-md">
+                          Capacity: {bSeats || experience.maxGroupSize || 10} pax
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Description / Story */}
             <div className="space-y-3 bg-white p-6 rounded-2xl border border-neutral-200/80 shadow-xs">
               <h3 className="font-bold text-lg text-neutral-900 font-sans">
@@ -527,15 +578,44 @@ export default function ExperienceDetailPage() {
                 </div>
               </div>
 
-              {/* Host Availability Status */}
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-900">
-                <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
-                <span>
-                  {experience.blockedDates?.length > 0 
-                    ? `Host Calendar Open (${experience.blockedDates.length} date${experience.blockedDates.length === 1 ? '' : 's'} blocked)`
-                    : 'Host Available for Instant Booking'}
-                </span>
-              </div>
+              {/* Host Availability or Fixed Departures Status */}
+              {experience.departureType === 'fixed' && experience.fixedDepartureDates?.length > 0 ? (
+                <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200/90 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-sky-600" />
+                      Fixed Departure Batches
+                    </span>
+                    <span className="text-[10px] font-bold text-sky-800 bg-white px-2 py-0.5 rounded-full border border-sky-200">
+                      {experience.fixedDepartureDates.length} Dates
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5 max-h-32 overflow-y-auto no-scrollbar">
+                    {experience.fixedDepartureDates.map((batch, bIdx) => {
+                      const bDate = typeof batch === 'string' ? batch : batch.date;
+                      const bLabel = typeof batch === 'object' ? batch.batchLabel : '';
+                      return (
+                        <span
+                          key={bIdx}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white border border-sky-200 text-sky-950 text-xs font-bold shadow-2xs"
+                        >
+                          <span>🗓️ {bDate}</span>
+                          {bLabel && <span className="text-[10px] text-sky-700 font-medium">({bLabel})</span>}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-900">
+                  <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                  <span>
+                    {experience.blockedDates?.length > 0 
+                      ? `Host Calendar Open (${experience.blockedDates.length} date${experience.blockedDates.length === 1 ? '' : 's'} blocked)`
+                      : 'Host Available for Instant Booking'}
+                  </span>
+                </div>
+              )}
 
               <button
                 onClick={() => setBookingModalOpen(true)}

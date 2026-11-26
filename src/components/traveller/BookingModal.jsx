@@ -19,7 +19,29 @@ export default function BookingModal({ experience, onClose }) {
   const navigate = useNavigate();
   const { currentUser, userProfile } = useAuth();
 
+  const isFixedDeparture = experience?.departureType === 'fixed' && Array.isArray(experience?.fixedDepartureDates) && experience.fixedDepartureDates.length > 0;
+  
+  // Available fixed departure batches
+  const fixedBatches = isFixedDeparture ? experience.fixedDepartureDates.map((item, idx) => {
+    if (typeof item === 'string') {
+      return { id: `dep_${idx}_${item}`, date: item, batchLabel: '', seatsAvailable: experience.maxGroupSize || 10 };
+    }
+    return {
+      id: item.id || `dep_${idx}_${item.date}`,
+      date: item.date,
+      batchLabel: item.batchLabel || '',
+      seatsAvailable: item.seatsAvailable || experience.maxGroupSize || 10
+    };
+  }) : [];
+
+  const [selectedBatchId, setSelectedBatchId] = useState(() => {
+    return fixedBatches[0]?.id || '';
+  });
+
   const [startDate, setStartDate] = useState(() => {
+    if (isFixedDeparture && fixedBatches.length > 0) {
+      return fixedBatches[0].date;
+    }
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 2);
     return tomorrow.toISOString().split('T')[0];
@@ -69,9 +91,16 @@ export default function BookingModal({ experience, onClose }) {
       return;
     }
 
-    if (isDateBlocked) {
-      setError(`The host is unavailable on ${startDate}. Please select an alternate date.`);
-      return;
+    if (isFixedDeparture) {
+      if (!fixedBatches.some(b => b.date === startDate)) {
+        setError("Please choose a valid scheduled fixed departure batch.");
+        return;
+      }
+    } else {
+      if (isDateBlocked) {
+        setError(`The host is unavailable on ${startDate}. Please select an alternate date.`);
+        return;
+      }
     }
 
     if (!travellerPhone) {
@@ -84,6 +113,7 @@ export default function BookingModal({ experience, onClose }) {
 
     try {
       // 1. Create booking record in Firestore (/bookings)
+      const selectedBatch = fixedBatches.find(b => b.id === selectedBatchId || b.date === startDate);
       const newBooking = await bookingService.createBooking({
         experienceId: experience.id,
         experienceTitle: experience.title,
@@ -95,6 +125,8 @@ export default function BookingModal({ experience, onClose }) {
         travellerEmail: travellerEmail || currentUser.email,
         travellerPhone: travellerPhone,
         startDate: startDate,
+        departureType: isFixedDeparture ? 'fixed' : 'flexible',
+        batchLabel: selectedBatch?.batchLabel || '',
         guestCount: guestCount,
         pricePerPerson: pricePerPerson,
         totalPrice: totalPrice,
@@ -222,35 +254,93 @@ export default function BookingModal({ experience, onClose }) {
 
             {/* Date selection */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1.5">
-                Expedition Start Date *
-              </label>
-              <div className="relative">
-                <Calendar className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
-                <input
-                  type="date"
-                  required
-                  min={new Date().toISOString().split('T')[0]}
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-neutral-800 text-sm focus:outline-none focus:ring-2 ${
-                    isDateBlocked 
-                      ? 'border-rose-400 bg-rose-50/50 focus:ring-rose-400' 
-                      : 'border-neutral-200 focus:ring-traveller-mint'
-                  }`}
-                />
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600">
+                  {isFixedDeparture ? 'Select Fixed Departure Batch *' : 'Expedition Start Date *'}
+                </label>
+                {isFixedDeparture && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                    {fixedBatches.length} Fixed Batch{fixedBatches.length === 1 ? '' : 'es'}
+                  </span>
+                )}
               </div>
 
-              {isDateBlocked && (
-                <div className="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                  <span>The host has blocked {startDate} (busy or booked). Please select another date.</span>
+              {isFixedDeparture ? (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                    {fixedBatches.map((batch) => {
+                      const isSelected = startDate === batch.date && selectedBatchId === batch.id;
+                      return (
+                        <button
+                          key={batch.id}
+                          type="button"
+                          onClick={() => {
+                            setStartDate(batch.date);
+                            setSelectedBatchId(batch.id);
+                            setError(null);
+                          }}
+                          className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+                            isSelected
+                              ? 'border-guide-primary bg-emerald-50/60 ring-2 ring-guide-primary/30 shadow-xs'
+                              : 'border-neutral-200 bg-white hover:bg-neutral-50 hover:border-neutral-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-black text-neutral-900 flex items-center gap-1.5">
+                              <Calendar className={`w-3.5 h-3.5 ${isSelected ? 'text-guide-primary' : 'text-neutral-500'}`} />
+                              {batch.date}
+                            </span>
+                            {isSelected && (
+                              <span className="w-2 h-2 rounded-full bg-guide-primary"></span>
+                            )}
+                          </div>
+                          {batch.batchLabel && (
+                            <p className="text-[11px] font-semibold text-neutral-700 mt-1 truncate">
+                              🏷️ {batch.batchLabel}
+                            </p>
+                          )}
+                          <div className="flex items-center justify-between mt-1 pt-1 border-t border-neutral-100 text-[10px] text-neutral-400">
+                            <span>Capacity:</span>
+                            <span className="font-bold text-neutral-600">{batch.seatsAvailable} pax</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-sky-900 bg-sky-50 p-2.5 rounded-xl border border-sky-200/80">
+                    ℹ️ Scheduled batch departure selected: <strong>{startDate}</strong>
+                  </p>
                 </div>
-              )}
-              {experience?.blockedDates?.length > 0 && !isDateBlocked && (
-                <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
-                  <span>✓</span> Host is available on {startDate}
-                </p>
+              ) : (
+                <>
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3" />
+                    <input
+                      type="date"
+                      required
+                      min={new Date().toISOString().split('T')[0]}
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-neutral-800 text-sm focus:outline-none focus:ring-2 ${
+                        isDateBlocked 
+                          ? 'border-rose-400 bg-rose-50/50 focus:ring-rose-400' 
+                          : 'border-neutral-200 focus:ring-traveller-mint'
+                      }`}
+                    />
+                  </div>
+
+                  {isDateBlocked && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                      <span>The host has blocked {startDate} (busy or booked). Please select another date.</span>
+                    </div>
+                  )}
+                  {experience?.blockedDates?.length > 0 && !isDateBlocked && (
+                    <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
+                      <span>✓</span> Host is available on {startDate}
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
@@ -361,7 +451,7 @@ export default function BookingModal({ experience, onClose }) {
             {/* Submit CTA */}
             <button
               type="submit"
-              disabled={isSubmitting || isDateBlocked}
+              disabled={isSubmitting || (!isFixedDeparture && isDateBlocked)}
               className="w-full py-3.5 rounded-xl bg-traveller-forestDark text-white font-bold text-sm uppercase tracking-wider hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
@@ -369,7 +459,7 @@ export default function BookingModal({ experience, onClose }) {
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Processing Checkout...</span>
                 </>
-              ) : isDateBlocked ? (
+              ) : (!isFixedDeparture && isDateBlocked) ? (
                 <span>Host Unavailable on {startDate}</span>
               ) : (
                 <>

@@ -96,6 +96,13 @@ export default function CreateEditExperiencePage() {
   const [blockedDates, setBlockedDates] = useState([]);
   const [newBlockedDate, setNewBlockedDate] = useState('');
 
+  // Fixed Departure Batches (for operators with multiple scheduled departure dates)
+  const [departureType, setDepartureType] = useState('flexible'); // 'flexible' | 'fixed'
+  const [fixedDepartureDates, setFixedDepartureDates] = useState([]);
+  const [newDepDate, setNewDepDate] = useState('');
+  const [newDepLabel, setNewDepLabel] = useState('');
+  const [newDepSeats, setNewDepSeats] = useState('');
+
   // Media
   const [coverImage, setCoverImage] = useState('');
   const [galleryImages, setGalleryImages] = useState([]);
@@ -219,6 +226,25 @@ export default function CreateEditExperiencePage() {
           if (data.exclusions?.length) setExclusions(data.exclusions);
           if (data.thingsToCarry?.length) setThingsToCarry(data.thingsToCarry);
           if (data.blockedDates && Array.isArray(data.blockedDates)) setBlockedDates(data.blockedDates);
+          if (data.departureType) {
+            setDepartureType(data.departureType);
+          } else if (data.fixedDepartureDates && data.fixedDepartureDates.length > 0) {
+            setDepartureType('fixed');
+          }
+          if (data.fixedDepartureDates && Array.isArray(data.fixedDepartureDates)) {
+            const normalized = data.fixedDepartureDates.map((item, idx) => {
+              if (typeof item === 'string') {
+                return { id: `dep_${idx}_${item}`, date: item, batchLabel: '', seatsAvailable: '' };
+              }
+              return {
+                id: item.id || `dep_${idx}_${item.date}`,
+                date: item.date || '',
+                batchLabel: item.batchLabel || '',
+                seatsAvailable: item.seatsAvailable !== undefined ? item.seatsAvailable : ''
+              };
+            }).filter(item => Boolean(item.date));
+            setFixedDepartureDates(normalized);
+          }
 
           // Configure mode based on what exists
           const hasDaysData = data.days && data.days.length > 0 && data.days.some(d => d.dayTitle?.trim() || d.activities?.length > 0);
@@ -258,14 +284,23 @@ export default function CreateEditExperiencePage() {
     }
   };
 
-  // Gallery Upload
+  // Gallery Upload (Strict maximum 6 photos)
   const handleGalleryUpload = async (files) => {
     if (!files || files.length === 0) return;
+    const remainingSlots = 6 - galleryImages.length;
+    if (remainingSlots <= 0) {
+      alert("Maximum 6 gallery photos reached. Please remove an existing photo to upload a new one.");
+      return;
+    }
+    const filesToUpload = Array.from(files).slice(0, remainingSlots);
+    if (files.length > remainingSlots) {
+      alert(`You selected ${files.length} photos, but only ${remainingSlots} more photo${remainingSlots > 1 ? 's' : ''} can be added (maximum 6). Uploading the first ${remainingSlots}.`);
+    }
     setUploadingGallery(true);
     try {
       const uid = currentUser?.uid || 'guide_uploads';
-      const urls = await storageService.uploadMultipleFiles(files, `experiences/${uid}/gallery`);
-      setGalleryImages(prev => [...prev, ...urls]);
+      const urls = await storageService.uploadMultipleFiles(filesToUpload, `experiences/${uid}/gallery`);
+      setGalleryImages(prev => [...prev, ...urls].slice(0, 6));
     } catch (err) {
       console.error("Gallery upload error:", err);
       alert(err.message || "Failed to upload gallery photos. You can also paste image URLs directly.");
@@ -477,6 +512,33 @@ export default function CreateEditExperiencePage() {
     }
   };
 
+  // Fixed Departure Batches Handlers
+  const handleAddFixedDeparture = (e) => {
+    e?.preventDefault();
+    if (!newDepDate) {
+      alert("Please select a departure date.");
+      return;
+    }
+    if (fixedDepartureDates.some(d => d.date === newDepDate)) {
+      alert("This departure date has already been added.");
+      return;
+    }
+    const newBatch = {
+      id: `dep_${Date.now()}`,
+      date: newDepDate,
+      batchLabel: newDepLabel.trim(),
+      seatsAvailable: newDepSeats ? Number(newDepSeats) : (Number(maxGroupSize) || 10)
+    };
+    setFixedDepartureDates(prev => [...prev, newBatch].sort((a, b) => a.date.localeCompare(b.date)));
+    setNewDepDate('');
+    setNewDepLabel('');
+    setNewDepSeats('');
+  };
+
+  const handleRemoveFixedDeparture = (idOrDate) => {
+    setFixedDepartureDates(prev => prev.filter(d => (d.id ? d.id !== idOrDate : d.date !== idOrDate)));
+  };
+
   const isLivePublished = isEditing && (existingStatus === 'approved' || existingStatus === 'published' || existingStatus === 'active');
 
   // Save as Draft (Unpublished)
@@ -532,6 +594,8 @@ export default function CreateEditExperiencePage() {
         guidePhone: userProfile?.phone || '',
         hostType: userProfile?.hostType || 'individual',
         blockedDates: blockedDates || [],
+        departureType: departureType || 'flexible',
+        fixedDepartureDates: departureType === 'fixed' ? fixedDepartureDates : [],
         status: 'draft'
       };
 
@@ -616,6 +680,8 @@ export default function CreateEditExperiencePage() {
         guidePhone: userProfile?.phone || '',
         hostType: userProfile?.hostType || 'individual',
         blockedDates: blockedDates || [],
+        departureType: departureType || 'flexible',
+        fixedDepartureDates: departureType === 'fixed' ? fixedDepartureDates : [],
         status: 'pending',
         itineraryStatus: 'pending',
         itineraryVerified: false,
@@ -1013,12 +1079,24 @@ export default function CreateEditExperiencePage() {
                 </div>
               </div>
 
-              {/* Gallery Photos */}
+              {/* Gallery Photos (Max 6) */}
               <div className="p-4 rounded-2xl border-2 border-dashed border-neutral-200 text-center space-y-3 bg-neutral-50/40">
-                <span className="text-xs font-bold text-neutral-700 block">Gallery Photos ({galleryImages.length})</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-neutral-700 block">
+                    Gallery Photos ({galleryImages.length} / 6)
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    galleryImages.length >= 6 
+                      ? 'bg-amber-100 text-amber-800' 
+                      : 'bg-neutral-200/70 text-neutral-600'
+                  }`}>
+                    {6 - galleryImages.length} slots left
+                  </span>
+                </div>
+
                 <div className="flex gap-2 overflow-x-auto py-2 no-scrollbar min-h-[60px]">
                   {galleryImages.length === 0 ? (
-                    <span className="text-[11px] text-neutral-400 m-auto">No gallery photos added yet</span>
+                    <span className="text-[11px] text-neutral-400 m-auto">No gallery photos added yet (up to 6)</span>
                   ) : (
                     galleryImages.map((img, i) => (
                       <div key={i} className="relative w-16 h-14 rounded-lg overflow-hidden flex-shrink-0 border border-neutral-200 group">
@@ -1036,10 +1114,28 @@ export default function CreateEditExperiencePage() {
                   )}
                 </div>
 
+                {galleryImages.length >= 6 && (
+                  <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-2.5 py-1.5 rounded-xl text-left flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
+                    <span>Maximum 6 gallery photos reached. Remove a photo to add a new one.</span>
+                  </div>
+                )}
+
                 <div className="space-y-2">
-                  <label className="inline-block px-4 py-2 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-bold cursor-pointer transition-colors">
+                  <label className={`inline-block px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+                    galleryImages.length >= 6
+                      ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed opacity-60'
+                      : 'bg-neutral-100 hover:bg-neutral-200 cursor-pointer text-neutral-800'
+                  }`}>
                     {uploadingGallery ? 'Uploading...' : 'Add Gallery Photos'}
-                    <input type="file" multiple accept="image/*" className="hidden" onChange={(e) => handleGalleryUpload(e.target.files)} />
+                    <input 
+                      type="file" 
+                      multiple 
+                      accept="image/*" 
+                      disabled={galleryImages.length >= 6 || uploadingGallery}
+                      className="hidden" 
+                      onChange={(e) => handleGalleryUpload(e.target.files)} 
+                    />
                   </label>
 
                   <div className="flex gap-1.5 pt-1">
@@ -1047,18 +1143,24 @@ export default function CreateEditExperiencePage() {
                       type="url"
                       placeholder="Or paste gallery image URL..."
                       value={customGalleryUrl}
+                      disabled={galleryImages.length >= 6}
                       onChange={(e) => setCustomGalleryUrl(e.target.value)}
-                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 text-[11px] bg-white"
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 text-[11px] bg-white disabled:bg-neutral-100 disabled:cursor-not-allowed"
                     />
                     <button
                       type="button"
+                      disabled={galleryImages.length >= 6 || !customGalleryUrl.trim()}
                       onClick={() => {
+                        if (galleryImages.length >= 6) {
+                          alert("Maximum 6 gallery photos reached. Remove a photo to add a new one.");
+                          return;
+                        }
                         if (customGalleryUrl.trim()) {
-                          setGalleryImages(prev => [...prev, customGalleryUrl.trim()]);
+                          setGalleryImages(prev => [...prev, customGalleryUrl.trim()].slice(0, 6));
                           setCustomGalleryUrl('');
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-900 text-white text-[11px] font-bold"
+                      className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-900 disabled:opacity-40 text-white text-[11px] font-bold transition-opacity"
                     >
                       Add
                     </button>
@@ -1828,73 +1930,256 @@ export default function CreateEditExperiencePage() {
             />
           </div>
 
-          {/* Section 7: Host Availability & Blocked Dates (For Individual Hosts) */}
-          <div className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 space-y-4 shadow-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-3">
-              <div>
-                <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider block">
-                  CALENDAR & AVAILABILITY
-                </span>
-                <h3 className="text-base sm:text-lg font-bold text-neutral-900 font-sans flex items-center gap-2">
-                  <CalendarX className="w-5 h-5 text-amber-600" />
-                  <span>Host Availability & Blocked Dates</span>
-                </h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  We don’t need calendars for organisations, but individual hosts can block specific dates when busy, away, or booked offline.
-                </p>
-              </div>
-
-              <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 self-start sm:self-auto">
-                {blockedDates.length} Date{blockedDates.length === 1 ? '' : 's'} Blocked
+          {/* Section 7: Departure Schedule & Host Availability */}
+          <div className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 space-y-6 shadow-xs">
+            <div className="border-b border-neutral-100 pb-3">
+              <span className="text-[10px] font-bold text-guide-navy uppercase tracking-wider block">
+                EXPEDITION DEPARTURES & CALENDAR
               </span>
+              <h3 className="text-base sm:text-lg font-bold text-neutral-900 font-sans flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-guide-primary" />
+                <span>Departure Schedule & Availability</span>
+              </h3>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Choose how travellers book: Flexible on-demand dates or scheduled Fixed Departure batches.
+              </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
-              <input
-                type="date"
-                min={new Date().toISOString().split('T')[0]}
-                value={newBlockedDate}
-                onChange={(e) => setNewBlockedDate(e.target.value)}
-                className="w-full sm:w-64 px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
+            {/* Departure Mode Selector */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  if (newBlockedDate && !blockedDates.includes(newBlockedDate)) {
-                    setBlockedDates([...blockedDates, newBlockedDate].sort());
-                    setNewBlockedDate('');
-                  }
-                }}
-                disabled={!newBlockedDate}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                onClick={() => setDepartureType('flexible')}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  departureType === 'flexible'
+                    ? 'border-guide-primary bg-emerald-50/40 shadow-xs ring-2 ring-guide-primary/20'
+                    : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700'
+                }`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Block This Date</span>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-black text-neutral-900 flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-emerald-600" />
+                    Flexible / On-Demand Dates
+                  </span>
+                  {departureType === 'flexible' && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                      Selected
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-neutral-500 leading-relaxed">
+                  Travellers can choose any available date on the calendar. Hosts can block dates when busy or unavailable.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDepartureType('fixed')}
+                className={`p-4 rounded-2xl border text-left transition-all ${
+                  departureType === 'fixed'
+                    ? 'border-guide-primary bg-emerald-50/40 shadow-xs ring-2 ring-guide-primary/20'
+                    : 'border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs font-black text-neutral-900 flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-guide-navy" />
+                    Fixed Departure Batches
+                  </span>
+                  {departureType === 'fixed' && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-guide-navy text-white">
+                      Selected
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-neutral-500 leading-relaxed">
+                  For scheduled group treks and fixed departures. Define multiple specific departure dates/batches for travellers to join.
+                </p>
               </button>
             </div>
 
-            {blockedDates.length === 0 ? (
-              <p className="text-xs text-neutral-400 italic bg-neutral-50 p-3.5 rounded-2xl border border-neutral-200/60">
-                No dates blocked. This experience is open for booking on all upcoming dates.
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {blockedDates.map((dt) => (
-                  <span
-                    key={dt}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold shadow-2xs"
-                  >
-                    <span>🚫 {dt}</span>
-                    <button
-                      type="button"
-                      onClick={() => setBlockedDates(blockedDates.filter(d => d !== dt))}
-                      className="text-rose-500 hover:text-rose-800 transition-colors"
-                      title="Unblock date"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+            {/* If FIXED DEPARTURE mode */}
+            {departureType === 'fixed' ? (
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-2xl bg-sky-50 border border-sky-200/80">
+                  <div className="space-y-0.5">
+                    <h4 className="text-xs font-bold text-sky-950 flex items-center gap-1.5">
+                      <Layers className="w-3.5 h-3.5 text-sky-700" />
+                      Add Fixed Departure Dates & Batches
+                    </h4>
+                    <p className="text-[11px] text-sky-800">
+                      Add multiple departure dates for this expedition. Travellers will only be able to book these specific dates.
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-white text-sky-900 border border-sky-200 self-start sm:self-auto shadow-2xs">
+                    {fixedDepartureDates.length} Departure Batch{fixedDepartureDates.length === 1 ? '' : 'es'}
                   </span>
-                ))}
+                </div>
+
+                <div className="p-4 rounded-2xl border border-neutral-200 bg-neutral-50/50 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <div className="sm:col-span-4">
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                        Departure Date *
+                      </label>
+                      <input
+                        type="date"
+                        min={new Date().toISOString().split('T')[0]}
+                        value={newDepDate}
+                        onChange={(e) => setNewDepDate(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 bg-white focus:outline-none focus:ring-2 focus:ring-guide-cyan"
+                      />
+                    </div>
+                    <div className="sm:col-span-5">
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                        Batch Name / Label (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Batch 1 - Sunrise Peak, Weekend Group"
+                        value={newDepLabel}
+                        onChange={(e) => setNewDepLabel(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 bg-white focus:outline-none focus:ring-2 focus:ring-guide-cyan"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
+                        Max Seats (Optional)
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          min="1"
+                          placeholder={maxGroupSize || "10"}
+                          value={newDepSeats}
+                          onChange={(e) => setNewDepSeats(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 bg-white focus:outline-none focus:ring-2 focus:ring-guide-cyan"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddFixedDeparture}
+                          disabled={!newDepDate}
+                          className="px-4 py-2 rounded-xl bg-guide-primary hover:bg-guide-headerDark disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1 transition-colors shadow-2xs whitespace-nowrap"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Date</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* List of Departure Batches */}
+                {fixedDepartureDates.length === 0 ? (
+                  <p className="text-xs text-neutral-400 italic bg-neutral-50 p-3.5 rounded-2xl border border-neutral-200/60 text-center">
+                    No fixed departure dates added yet. Add at least one upcoming departure date above.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 block">
+                      Scheduled Departure Batches ({fixedDepartureDates.length}):
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {fixedDepartureDates.map((batch) => (
+                        <div
+                          key={batch.id || batch.date}
+                          className="p-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex items-start justify-between gap-2 shadow-2xs"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-950">
+                              <Calendar className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
+                              <span>{batch.date}</span>
+                            </div>
+                            {batch.batchLabel && (
+                              <p className="text-[11px] font-semibold text-neutral-700 truncate">
+                                🏷️ {batch.batchLabel}
+                              </p>
+                            )}
+                            <span className="inline-block text-[10px] font-medium text-neutral-500 bg-white/80 px-2 py-0.5 rounded-md border border-neutral-200/70">
+                              Seats: {batch.seatsAvailable || maxGroupSize || 10} pax
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFixedDeparture(batch.id || batch.date)}
+                            className="p-1 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-100 transition-colors"
+                            title="Remove Departure Date"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* FLEXIBLE / ON-DEMAND MODE (Host Blocks Dates) */
+              <div className="space-y-3 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-3">
+                  <div>
+                    <h4 className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                      <CalendarX className="w-4 h-4 text-amber-600" />
+                      Block Specific Unavailable Dates
+                    </h4>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Block dates when you are already booked offline, busy, or on private expeditions.
+                    </p>
+                  </div>
+
+                  <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 self-start sm:self-auto">
+                    {blockedDates.length} Date{blockedDates.length === 1 ? '' : 's'} Blocked
+                  </span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
+                  <input
+                    type="date"
+                    min={new Date().toISOString().split('T')[0]}
+                    value={newBlockedDate}
+                    onChange={(e) => setNewBlockedDate(e.target.value)}
+                    className="w-full sm:w-64 px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (newBlockedDate && !blockedDates.includes(newBlockedDate)) {
+                        setBlockedDates([...blockedDates, newBlockedDate].sort());
+                        setNewBlockedDate('');
+                      }
+                    }}
+                    disabled={!newBlockedDate}
+                    className="w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Block This Date</span>
+                  </button>
+                </div>
+
+                {blockedDates.length === 0 ? (
+                  <p className="text-xs text-neutral-400 italic bg-neutral-50 p-3.5 rounded-2xl border border-neutral-200/60">
+                    No dates blocked. This experience is open for booking on all upcoming dates.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {blockedDates.map((dt) => (
+                      <span
+                        key={dt}
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold shadow-2xs"
+                      >
+                        <span>🚫 {dt}</span>
+                        <button
+                          type="button"
+                          onClick={() => setBlockedDates(blockedDates.filter(d => d !== dt))}
+                          className="text-rose-500 hover:text-rose-800 transition-colors"
+                          title="Unblock date"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
