@@ -80,6 +80,7 @@ export default function LoginPage() {
   const [completionUid, setCompletionUid] = useState(null);
   const [complName, setComplName] = useState('');
   const [complEmail, setComplEmail] = useState('');
+  const [complCountryCode, setComplCountryCode] = useState('+91');
   const [complPhone, setComplPhone] = useState('');
   const [complCountry, setComplCountry] = useState('India');
   const [complState, setComplState] = useState('Uttarakhand');
@@ -202,15 +203,20 @@ export default function LoginPage() {
     } catch (err) {
       console.error("SMS send error:", err);
       let msg = err.message || "Failed to send SMS OTP. Please check your phone number.";
-      const errStr = String(err?.code || err?.message || '');
-      if (errStr.includes('-39') || errStr.includes('quota-exceeded')) {
-        msg = "Daily SMS quota exceeded. Please sign in using the 'Email & Password' or Google option.";
+      const errCode = String(err?.code || '');
+      const errStr = `${errCode} ${String(err?.message || '')}`;
+      if (errCode === 'auth/billing-not-enabled' || errStr.includes('BILLING_NOT_ENABLED')) {
+        msg = `SMS OTP for ${countryCode} is temporarily unavailable while SMS billing/region is being enabled. Please use 'Continue with Google' above.`;
+      } else if (errStr.includes('-39') || errCode === 'auth/operation-not-allowed') {
+        msg = `SMS OTP is currently restricted for ${countryCode}. Please tap 'Continue with Google' above to sign in immediately.`;
+      } else if (errStr.includes('quota-exceeded')) {
+        msg = "Daily SMS limit reached. Please tap 'Continue with Google' above to sign in immediately.";
       } else if (errStr.includes('too-many-requests')) {
-        msg = "Too many OTP requests in a short time. Please wait a few minutes or use Email / Google.";
+        msg = "Too many OTP requests in a short time. Please wait a few minutes or use 'Continue with Google' above.";
       } else if (errStr.includes('invalid-phone-number')) {
-        msg = "Please enter a valid phone number with correct digits.";
-      } else if (errStr.includes('reCAPTCHA')) {
-        msg = "Security reCAPTCHA reset. Please tap 'Send Verification OTP' again.";
+        msg = `Please enter a valid mobile number for ${countryCode} (without leading 0 or country code).`;
+      } else if (errStr.includes('captcha-check-failed') || errStr.includes('reCAPTCHA') || errStr.includes('unauthorized-domain')) {
+        msg = "Security verification could not complete for this domain. Please refresh and retry, or use 'Continue with Google' above.";
       }
       setError(msg);
     } finally {
@@ -270,10 +276,15 @@ export default function LoginPage() {
     setError(null);
 
     try {
+      const cleanComplPhone = complPhone.trim();
+      const formattedPhone = cleanComplPhone.startsWith('+')
+        ? cleanComplPhone
+        : `${complCountryCode}${cleanComplPhone.replace(/\D/g, '')}`;
+
       const profile = await createOrCompleteUserProfile(completionUid, {
         name: complName,
         email: complEmail,
-        phone: complPhone,
+        phone: formattedPhone,
         country: complCountry,
         state: complState,
         city: complCity,
@@ -693,16 +704,38 @@ export default function LoginPage() {
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
                     Mobile Number * (Tied to Account)
                   </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 text-white/40 absolute left-3 top-3" />
-                    <input
-                      type="tel"
-                      required
-                      value={complPhone}
-                      onChange={(e) => setComplPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                    />
+                  <div className="flex gap-2">
+                    <select
+                      value={complCountryCode}
+                      onChange={(e) => {
+                        const newDial = e.target.value;
+                        setComplCountryCode(newDial);
+                        const matched = COUNTRY_LIST.find((c) => c.dialCode === newDial);
+                        if (matched && allCountries.includes(matched.name)) {
+                          setComplCountry(matched.name);
+                          const newStates = locationCategoryService.getStatesForCountry(matched.name);
+                          setComplState(newStates[0] || 'Main Region');
+                        }
+                      }}
+                      className="w-24 px-2 py-2 rounded-xl bg-neutral-800 border border-white/20 text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                    >
+                      {COUNTRY_LIST.map((c) => (
+                        <option key={c.dialCode + c.code} value={c.dialCode}>
+                          {c.flag} {c.dialCode}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="relative flex-1">
+                      <Phone className="w-4 h-4 text-white/40 absolute left-3 top-3" />
+                      <input
+                        type="tel"
+                        required
+                        value={complPhone}
+                        onChange={(e) => setComplPhone(e.target.value)}
+                        placeholder="e.g. 17479130 / 9876543210"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -720,6 +753,8 @@ export default function LoginPage() {
                         setComplCountry(newC);
                         const newStates = locationCategoryService.getStatesForCountry(newC);
                         setComplState(newStates[0] || 'Main Region');
+                        const matched = COUNTRY_LIST.find((c) => c.name === newC);
+                        if (matched) setComplCountryCode(matched.dialCode);
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-neutral-800 border border-white/20 text-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     >

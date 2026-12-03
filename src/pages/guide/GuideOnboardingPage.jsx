@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Navbar from '../../components/common/Navbar';
 import BottomNav from '../../components/common/BottomNav';
@@ -6,9 +6,11 @@ import Footer from '../../components/common/Footer';
 import TravelPatternBackground from '../../components/common/TravelPatternBackground';
 import { useAuth } from '../../context/AuthContext';
 import { storageService } from '../../services/storageService';
+import { locationCategoryService } from '../../services/locationCategoryService';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../services/firebase';
 import { 
+  COUNTRY_LIST,
   EXPERIENCE_SPECIALTIES
 } from '../../data/geoData';
 import { 
@@ -20,6 +22,8 @@ import {
   Award, 
   MapPin, 
   User, 
+  Phone,
+  Globe,
   ArrowRight, 
   ArrowLeft,
   Loader2,
@@ -31,6 +35,18 @@ import {
   Compass
 } from 'lucide-react';
 
+const parsePhoneParts = (rawPhone) => {
+  const clean = String(rawPhone || '').replace(/\s+/g, '');
+  if (!clean) return { dial: '+91', number: '' };
+  const sorted = [...COUNTRY_LIST].sort((a, b) => b.dialCode.length - a.dialCode.length);
+  for (const c of sorted) {
+    if (clean.startsWith(c.dialCode)) {
+      return { dial: c.dialCode, number: clean.slice(c.dialCode.length) };
+    }
+  }
+  return { dial: '+91', number: clean.replace(/^\+/, '') };
+};
+
 export default function GuideOnboardingPage() {
   const navigate = useNavigate();
   const { currentUser, userProfile, updateUserProfile, switchRole } = useAuth();
@@ -39,12 +55,17 @@ export default function GuideOnboardingPage() {
   const initialStep = (userProfile?.onboardingComplete && !userProfile?.verified) ? 4 : 1;
   const [currentStep, setCurrentStep] = useState(initialStep);
 
-  // Pre-populate details from registered userProfile (NO REDUNDANT STEP 1!)
-  const fullName = userProfile?.name || '';
-  const country = userProfile?.country || 'India';
-  const fullPhone = userProfile?.phone || '';
-  const state = userProfile?.state || 'Uttarakhand';
-  const city = userProfile?.city || '';
+  const initialPhoneParts = parsePhoneParts(userProfile?.phone || currentUser?.phoneNumber || '');
+  const allCountries = locationCategoryService.getCountries();
+
+  // Editable Identity & Location (pre-filled from userProfile / Google Auth, never trapped on blank or wrong state!)
+  const [fullName, setFullName] = useState(userProfile?.name || currentUser?.displayName || '');
+  const [email, setEmail] = useState(userProfile?.email || currentUser?.email || '');
+  const [countryCode, setCountryCode] = useState(initialPhoneParts.dial);
+  const [phoneNumber, setPhoneNumber] = useState(initialPhoneParts.number);
+  const [country, setCountry] = useState(userProfile?.country || 'India');
+  const [state, setState] = useState(userProfile?.state || (locationCategoryService.getStatesForCountry(userProfile?.country || 'India')[0] || ''));
+  const [city, setCity] = useState(userProfile?.city || '');
 
   // Step 1: Experience, Specialties & Bio
   const [hostType, setHostType] = useState(userProfile?.hostType || 'individual'); // 'individual' or 'organisation'
@@ -59,6 +80,45 @@ export default function GuideOnboardingPage() {
   const [aadhaarNumber, setAadhaarNumber] = useState(userProfile?.aadhaarNumber || '');
   const [aadhaarFrontUrl, setAadhaarFrontUrl] = useState(userProfile?.aadhaarFrontUrl || '');
   const [aadhaarBackUrl, setAadhaarBackUrl] = useState(userProfile?.aadhaarBackUrl || '');
+
+  // Sync identity/profile once userProfile loads from Firestore
+  useEffect(() => {
+    if (userProfile) {
+      if (userProfile.name) setFullName((prev) => prev || userProfile.name);
+      if (userProfile.email) setEmail((prev) => prev || userProfile.email);
+      if (userProfile.phone) {
+        const parts = parsePhoneParts(userProfile.phone);
+        setCountryCode(parts.dial);
+        setPhoneNumber((prev) => prev || parts.number);
+      }
+      if (userProfile.country) setCountry(userProfile.country);
+      if (userProfile.state) setState(userProfile.state);
+      if (userProfile.city) setCity((prev) => prev || userProfile.city);
+      if (userProfile.hostType) setHostType(userProfile.hostType);
+      if (userProfile.experienceYears) setExperienceYears(userProfile.experienceYears);
+      if (userProfile.specialties?.length) setSpecialties(userProfile.specialties);
+      if (userProfile.bio) setBio((prev) => prev || userProfile.bio);
+      if (userProfile.aadhaarNumber) setAadhaarNumber((prev) => prev || userProfile.aadhaarNumber);
+      if (userProfile.aadhaarFrontUrl) setAadhaarFrontUrl((prev) => prev || userProfile.aadhaarFrontUrl);
+      if (userProfile.aadhaarBackUrl) setAadhaarBackUrl((prev) => prev || userProfile.aadhaarBackUrl);
+      if (userProfile.onboardingComplete && !userProfile.verified) {
+        setCurrentStep(4);
+      }
+    } else if (currentUser) {
+      if (currentUser.displayName) setFullName((prev) => prev || currentUser.displayName);
+      if (currentUser.email) setEmail((prev) => prev || currentUser.email);
+      if (currentUser.phoneNumber) {
+        const parts = parsePhoneParts(currentUser.phoneNumber);
+        setCountryCode(parts.dial);
+        setPhoneNumber((prev) => prev || parts.number);
+      }
+    }
+  }, [userProfile, currentUser]);
+
+  const availableStates = locationCategoryService.getStatesForCountry(country);
+  const fullPhone = phoneNumber.trim()
+    ? (phoneNumber.trim().startsWith('+') ? phoneNumber.trim() : `${countryCode}${phoneNumber.trim().replace(/\D/g, '')}`)
+    : '';
   
   const [uploadingFront, setUploadingFront] = useState(false);
   const [uploadingBack, setUploadingBack] = useState(false);
@@ -110,8 +170,16 @@ export default function GuideOnboardingPage() {
   };
 
   const handleSubmitVerification = async () => {
-    if (!aadhaarNumber || aadhaarNumber.length < 6) {
-      setError("Please provide a valid Government ID / Aadhaar number.");
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setError("Please go back to Step 1 and enter your Full Legal Name.");
+      return;
+    }
+    if (!fullPhone || fullPhone.replace(/\D/g, '').length < 6) {
+      setError("Please go back to Step 1 and enter a valid Mobile / WhatsApp Number.");
+      return;
+    }
+    if (!aadhaarNumber || aadhaarNumber.trim().length < 6) {
+      setError("Please provide a valid Government ID / Citizenship ID / Aadhaar / Passport number.");
       return;
     }
 
@@ -120,11 +188,18 @@ export default function GuideOnboardingPage() {
 
     try {
       await updateUserProfile({
+        name: fullName.trim(),
+        fullName: fullName.trim(),
+        email: (email || currentUser?.email || '').trim().toLowerCase(),
+        phone: fullPhone,
+        country: country || 'India',
+        state: state || '',
+        city: city.trim(),
         hostType,
         experienceYears: Number(experienceYears) || 0,
         specialties,
         languages,
-        aadhaarNumber,
+        aadhaarNumber: aadhaarNumber.trim(),
         aadhaarFrontUrl,
         aadhaarBackUrl,
         bio: bio.trim(),
@@ -138,7 +213,7 @@ export default function GuideOnboardingPage() {
       setCurrentStep(4);
     } catch (err) {
       console.error("KYC Submit error:", err);
-      setError("Failed to submit verification. Please try again.");
+      setError(err?.message || "Failed to submit verification. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -236,16 +311,138 @@ export default function GuideOnboardingPage() {
             <div className="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
-                  {(fullName || 'G').charAt(0).toUpperCase()}
+                  {(fullName || 'H').charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="font-bold text-neutral-900 text-sm">{fullName || 'Host Member'}</p>
-                  <p className="text-neutral-500">{fullPhone} • {city ? `${city}, ` : ''}{state}</p>
+                  <p className="font-bold text-neutral-900 text-sm">{fullName || 'Complete Your Host Details Below'}</p>
+                  <p className="text-neutral-500">
+                    {fullPhone || 'Add mobile number'} • {[city, state, country].filter(Boolean).join(', ')}
+                  </p>
                 </div>
               </div>
               <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
                 ✓ Registered Account
               </span>
+            </div>
+
+            {/* Editable Host Identity & Global Base Location */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/40 border border-emerald-200/70 space-y-4">
+              <div className="flex items-center gap-2 border-b border-emerald-200/60 pb-2">
+                <Globe className="w-4 h-4 text-emerald-700" />
+                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-950">
+                  Host Identity & Base Location
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-neutral-600 mb-1">
+                    Full Legal Name *
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="e.g. Kewal Mahat"
+                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-neutral-600 mb-1">
+                    Mobile / WhatsApp Number *
+                  </label>
+                  <div className="flex gap-1.5">
+                    <select
+                      value={countryCode}
+                      onChange={(e) => {
+                        const newDial = e.target.value;
+                        setCountryCode(newDial);
+                        const matched = COUNTRY_LIST.find((c) => c.dialCode === newDial);
+                        if (matched && allCountries.includes(matched.name)) {
+                          setCountry(matched.name);
+                          const newStates = locationCategoryService.getStatesForCountry(matched.name);
+                          setState(newStates[0] || '');
+                        }
+                      }}
+                      className="w-24 px-2 py-2 rounded-xl border border-neutral-300 bg-white text-xs font-bold text-neutral-900 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
+                    >
+                      {COUNTRY_LIST.map((c) => (
+                        <option key={c.dialCode + c.code} value={c.dialCode}>
+                          {c.flag} {c.dialCode}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="relative flex-1">
+                      <Phone className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
+                      <input
+                        type="tel"
+                        required
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        placeholder="e.g. 17479130"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-neutral-600 mb-1">
+                    Country *
+                  </label>
+                  <select
+                    value={country}
+                    onChange={(e) => {
+                      const newCountry = e.target.value;
+                      setCountry(newCountry);
+                      const newStates = locationCategoryService.getStatesForCountry(newCountry);
+                      setState(newStates[0] || '');
+                      const matched = COUNTRY_LIST.find((c) => c.name === newCountry);
+                      if (matched) setCountryCode(matched.dialCode);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
+                  >
+                    {allCountries.map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-neutral-600 mb-1">
+                    State / Region *
+                  </label>
+                  <select
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
+                  >
+                    {availableStates.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-neutral-600 mb-1">
+                    City / Base Town
+                  </label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Thimphu / Paro / Manali"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Host Category / Type (Item 5) */}
@@ -392,8 +589,17 @@ export default function GuideOnboardingPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setError(null);
+                  if (!fullName.trim() || fullName.trim().length < 2) {
+                    setError("Please enter your Full Legal Name.");
+                    return;
+                  }
+                  if (!fullPhone || fullPhone.replace(/\D/g, '').length < 6) {
+                    setError("Please enter a valid Mobile / WhatsApp Number.");
+                    return;
+                  }
                   if (specialties.length === 0) {
-                    alert("Please select or add at least one guiding specialty.");
+                    setError("Please select or add at least one guiding specialty.");
                     return;
                   }
                   setCurrentStep(2);

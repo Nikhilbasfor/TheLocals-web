@@ -212,13 +212,13 @@ export default function Navbar() {
                 className="flex items-center gap-1.5 sm:gap-2 p-0.5 sm:p-1 sm:pl-2.5 rounded-full border border-neutral-200 hover:border-neutral-300 transition-all bg-white shadow-xs"
               >
                 <span className="text-xs font-semibold text-neutral-700 hidden lg:inline max-w-[100px] truncate">
-                  {userProfile?.name || 'My Account'}
+                  {userProfile?.name || currentUser?.displayName || 'My Account'}
                 </span>
                 <div className="w-8 h-8 rounded-full overflow-hidden bg-emerald-100 flex items-center justify-center border border-emerald-300 text-emerald-900 font-bold text-xs">
-                  {userProfile?.profilePicUrl ? (
-                    <img src={userProfile.profilePicUrl} alt={userProfile.name} className="w-full h-full object-cover" />
+                  {userProfile?.profilePicUrl || currentUser?.photoURL ? (
+                    <img src={userProfile?.profilePicUrl || currentUser?.photoURL} alt={userProfile?.name || currentUser?.displayName || 'User'} className="w-full h-full object-cover" />
                   ) : (
-                    <span>{(userProfile?.name || 'U').charAt(0).toUpperCase()}</span>
+                    <span>{(userProfile?.name || currentUser?.displayName || 'U').charAt(0).toUpperCase()}</span>
                   )}
                 </div>
               </button>

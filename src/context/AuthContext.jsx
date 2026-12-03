@@ -149,6 +149,7 @@ export function AuthProvider({ child, children }) {
               name: data.name || data.fullName || user.displayName || '',
               email: data.email || user.email || '',
               role: (data.role || 'traveller').toLowerCase(),
+              hostType: data.hostType || 'individual',
               phone: data.phone || user.phoneNumber || '',
               bio: data.bio || '',
               profilePicUrl: data.profilePicUrl || data.profileImage || user.photoURL || '',
@@ -493,6 +494,7 @@ export function AuthProvider({ child, children }) {
       email, 
       phone, 
       role, 
+      hostType,
       country, 
       state, 
       city, 
@@ -538,6 +540,7 @@ export function AuthProvider({ child, children }) {
         fullName: legacyData.fullName || cleanName,
         bio: legacyData.bio || bio || '',
         role: legacyData.role || (role || 'traveller').toLowerCase(),
+        hostType: legacyData.hostType || hostType || 'individual',
         country: legacyData.country || country || 'India',
         state: legacyData.state || state || 'Uttarakhand',
         city: legacyData.city || city || '',
@@ -585,6 +588,7 @@ export function AuthProvider({ child, children }) {
       phone: cleanPhone,
       country: country || 'India',
       role: finalRole,
+      hostType: hostType || 'individual',
       bio: bio || '',
       profilePicUrl: profilePicUrl || currentUser?.photoURL || '',
       state: state || 'Uttarakhand',
@@ -662,16 +666,34 @@ export function AuthProvider({ child, children }) {
     return await createOrCompleteUserProfile(uid, profileData);
   };
 
-  // Update profile
+  // Update profile (Uses setDoc with merge so it safely creates the doc if a Google/Phone user landed directly in onboarding)
   const updateUserProfile = async (updates) => {
     if (!currentUser) throw new Error("No authenticated user");
     const userRef = doc(db, 'users', currentUser.uid);
-    await updateDoc(userRef, { ...updates, updatedAt: Date.now() });
+
+    const existingBase = userProfile ? {} : {
+      uid: currentUser.uid,
+      name: currentUser.displayName || '',
+      fullName: currentUser.displayName || '',
+      email: (currentUser.email || '').toLowerCase(),
+      phone: currentUser.phoneNumber || '',
+      profilePicUrl: currentUser.photoURL || '',
+      createdAt: Date.now(),
+    };
+
+    const payload = {
+      ...existingBase,
+      ...updates,
+      uid: currentUser.uid,
+      updatedAt: Date.now(),
+    };
+
+    await setDoc(userRef, payload, { merge: true });
     
     // Also update linked original doc if exists
     if (userProfile?.linkedUid && userProfile.linkedUid !== currentUser.uid) {
       try {
-        await updateDoc(doc(db, 'users', userProfile.linkedUid), { ...updates, updatedAt: Date.now() });
+        await setDoc(doc(db, 'users', userProfile.linkedUid), { ...updates, updatedAt: Date.now() }, { merge: true });
       } catch (e) {
         console.warn("Could not sync updates to linkedUid:", e);
       }

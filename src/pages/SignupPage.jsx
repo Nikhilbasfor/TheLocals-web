@@ -69,9 +69,10 @@ export default function SignupPage() {
   const [experienceYears, setExperienceYears] = useState(2);
   const [bio, setBio] = useState('');
 
-  // OTP Verification State (Method 1: OTP)
-  // Step 1: phone verification, Step 2: basic details
+  // OTP Verification State (Method 1: OTP | Method 2: Google)
+  // Step 1: phone verification or Google click, Step 2: basic details
   const [otpStep, setOtpStep] = useState(1); 
+  const [signupMethod, setSignupMethod] = useState('otp'); // 'otp' | 'google'
   const [otpSent, setOtpSent] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState(null);
   const [enteredOtp, setEnteredOtp] = useState('');
@@ -107,6 +108,16 @@ export default function SignupPage() {
     }
   };
 
+  // Helper: sync Country & State from dial code (e.g. +975 -> Bhutan)
+  const syncCountryFromDialCode = (dial) => {
+    const matched = COUNTRY_LIST.find((c) => c.dialCode === dial);
+    if (matched && allCountries.includes(matched.name)) {
+      setCountry(matched.name);
+      const newStates = locationCategoryService.getStatesForCountry(matched.name);
+      setState(newStates[0] || 'Main Region');
+    }
+  };
+
   // Google 1-Click Signup
   const handleGoogleSignup = async () => {
     setError(null);
@@ -115,9 +126,11 @@ export default function SignupPage() {
       const res = await loginWithGoogle(activeRole);
       if (res.isNew) {
         // Pre-fill user data and move to basic details step
+        setSignupMethod('google');
         setName(res.initialData.name || '');
         setEmail(res.initialData.email || '');
         setVerifiedPhoneUser(res.user);
+        syncCountryFromDialCode(countryCode);
         setOtpStep(2);
       } else {
         handleNavigationAfterSignup();
@@ -157,15 +170,20 @@ export default function SignupPage() {
     } catch (err) {
       console.error("SMS send error:", err);
       let msg = err.message || "Failed to send SMS OTP. Please check your phone number.";
-      const errStr = String(err?.code || err?.message || '');
-      if (errStr.includes('-39') || errStr.includes('quota-exceeded')) {
-        msg = "Daily SMS quota exceeded. Please sign up using the 'Email & Password' or Google option.";
+      const errCode = String(err?.code || '');
+      const errStr = `${errCode} ${String(err?.message || '')}`;
+      if (errCode === 'auth/billing-not-enabled' || errStr.includes('BILLING_NOT_ENABLED')) {
+        msg = `SMS OTP for ${countryCode} is temporarily unavailable while SMS billing/region is being enabled. Please use 'Sign up with Google' above to continue immediately.`;
+      } else if (errStr.includes('-39') || errCode === 'auth/operation-not-allowed') {
+        msg = `SMS OTP is currently restricted for ${countryCode}. Please tap 'Sign up with Google' above to create your account immediately.`;
+      } else if (errStr.includes('quota-exceeded')) {
+        msg = "Daily SMS limit reached. Please tap 'Sign up with Google' above to register immediately.";
       } else if (errStr.includes('too-many-requests')) {
-        msg = "Too many OTP requests in a short time. Please wait a few minutes or use Email & Password.";
+        msg = "Too many OTP requests in a short time. Please wait a few minutes or use 'Sign up with Google' above.";
       } else if (errStr.includes('invalid-phone-number')) {
-        msg = "Please enter a valid phone number with correct digits.";
-      } else if (errStr.includes('reCAPTCHA')) {
-        msg = "Security reCAPTCHA reset. Please tap 'Send Verification OTP' again.";
+        msg = `Please enter a valid mobile number for ${countryCode} (without leading 0 or country code).`;
+      } else if (errStr.includes('captcha-check-failed') || errStr.includes('reCAPTCHA') || errStr.includes('unauthorized-domain')) {
+        msg = "Security verification could not complete for this domain. Please refresh and retry, or use 'Sign up with Google' above.";
       }
       setError(msg);
     } finally {
@@ -187,7 +205,9 @@ export default function SignupPage() {
     try {
       if (confirmationResult && typeof confirmationResult.confirm === 'function') {
         const cred = await confirmationResult.confirm(enteredOtp.trim());
+        setSignupMethod('otp');
         setVerifiedPhoneUser(cred.user);
+        syncCountryFromDialCode(countryCode);
         setOtpStep(2); // Move to Step 2: Basic details
       } else {
         throw new Error("Security verification missing. Please request OTP again.");
@@ -200,7 +220,7 @@ export default function SignupPage() {
     }
   };
 
-  // 3. Complete Registration after OTP Verification
+  // 3. Complete Registration after OTP Verification or Google Sign-Up
   const handleCompletePhoneRegistration = async (e) => {
     e.preventDefault();
     if (!name || name.trim().length < 2) {
@@ -213,7 +233,11 @@ export default function SignupPage() {
     }
 
     const clean = phoneNumber.trim().replace(/\D/g, '');
-    const fullPhoneNumber = `${countryCode}${clean}`;
+    const resolvedPhone = verifiedPhoneUser?.phoneNumber || (clean.length >= 6 ? `${countryCode}${clean}` : '');
+    if (!resolvedPhone || resolvedPhone.replace(/\D/g, '').length < 6) {
+      setError("Please enter a valid mobile number with country code.");
+      return;
+    }
     const finalCity = isCustomCity ? customCity.trim() : (city || (availableCities[0] || 'Base Town'));
 
     setIsLoading(true);
@@ -226,7 +250,7 @@ export default function SignupPage() {
       await createOrCompleteUserProfile(uid, {
         name: name.trim(),
         email: email.trim().toLowerCase(),
-        phone: verifiedPhoneUser.phoneNumber || fullPhoneNumber,
+        phone: resolvedPhone,
         country,
         role: activeRole,
         hostType: isGuide ? hostType : 'individual',
@@ -338,13 +362,6 @@ export default function SignupPage() {
             </svg>
             <span>Sign up with Google</span>
           </button>
-
-          {/* Divider */}
-          <div className="flex items-center my-3">
-            <div className="flex-1 border-t border-white/10"></div>
-            <span className="px-3 text-[10px] uppercase tracking-wider text-slate-400 font-bold">Or register with</span>
-            <div className="flex-1 border-t border-white/10"></div>
-          </div>
 
           {/* Divider */}
           <div className="flex items-center my-4">
@@ -489,10 +506,54 @@ export default function SignupPage() {
               ) : (
                 /* Step 2: Basic Details (No dummy data!) */
                 <form onSubmit={handleCompletePhoneRegistration} className="space-y-4 animate-in fade-in duration-200">
-                  <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs flex items-center gap-2 text-white/90">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                    <span>Phone verified: <strong>{verifiedPhoneUser?.phoneNumber || `${countryCode} ${phoneNumber}`}</strong></span>
-                  </div>
+                  {signupMethod === 'otp' && verifiedPhoneUser?.phoneNumber ? (
+                    <div className="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs flex items-center gap-2 text-white/90">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <span>Phone verified: <strong>{verifiedPhoneUser.phoneNumber}</strong></span>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 text-xs flex items-center gap-2 text-emerald-100">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <span>Google account connected: <strong>{email || verifiedPhoneUser?.email}</strong></span>
+                    </div>
+                  )}
+
+                  {/* Mobile Number input required when signing up via Google */}
+                  {(signupMethod === 'google' || !verifiedPhoneUser?.phoneNumber) && (
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
+                        Mobile / WhatsApp Number *
+                      </label>
+                      <div className="flex gap-2">
+                        <select
+                          value={countryCode}
+                          onChange={(e) => {
+                            const newDial = e.target.value;
+                            setCountryCode(newDial);
+                            syncCountryFromDialCode(newDial);
+                          }}
+                          className="w-24 px-2 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                        >
+                          {COUNTRY_LIST.map((c) => (
+                            <option key={c.dialCode + c.code} value={c.dialCode} className="bg-neutral-900 text-white">
+                              {c.flag} {c.dialCode}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="relative flex-1">
+                          <Phone className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
+                          <input
+                            type="tel"
+                            required
+                            value={phoneNumber}
+                            onChange={(e) => setPhoneNumber(e.target.value)}
+                            placeholder="e.g. 17479130 / 9876543210"
+                            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Host Type Selection (Item 5) */}
                   {isGuide && (
@@ -577,6 +638,10 @@ export default function SignupPage() {
                         setCountry(newCountry);
                         const newStates = locationCategoryService.getStatesForCountry(newCountry);
                         setState(newStates[0] || 'Main Region');
+                        if (signupMethod === 'google') {
+                          const matched = COUNTRY_LIST.find((c) => c.name === newCountry);
+                          if (matched) setCountryCode(matched.dialCode);
+                        }
                       }}
                       className="w-full px-3 py-2.5 rounded-xl bg-neutral-900 border border-white/20 text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
                     >
