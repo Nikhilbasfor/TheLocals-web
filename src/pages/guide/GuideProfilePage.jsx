@@ -202,7 +202,7 @@ export default function GuideProfilePage() {
               <div className="flex items-center justify-center sm:justify-start gap-3 pt-3 flex-wrap text-xs text-neutral-500">
                 <span className="flex items-center gap-1 font-semibold text-neutral-700 bg-neutral-100 px-2 py-0.5 rounded-full">
                   <Award className="w-3.5 h-3.5 text-amber-500" />
-                  {userProfile?.experienceYears || 2} Years Guiding
+                  {userProfile?.experienceYears || 2} Years Hosting
                 </span>
                 {userProfile?.state && (
                   <span className="flex items-center gap-1">
@@ -328,7 +328,7 @@ export default function GuideProfilePage() {
               </div>
               <div>
                 <h4 className="font-bold text-sm">Switch to Traveller View</h4>
-                <p className="text-xs text-neutral-500">Explore expeditions as a traveler</p>
+                <p className="text-xs text-neutral-500">Explore experiences as a traveler</p>
               </div>
             </div>
             <span className="text-xs font-bold text-traveller-forestDark">&gt;</span>
@@ -360,7 +360,7 @@ export default function GuideProfilePage() {
               </div>
               <div>
                 <h4 className="font-bold text-sm">Delete Account</h4>
-                <p className="text-xs text-rose-400">Permanently delete your guide profile, itineraries, and data</p>
+                <p className="text-xs text-rose-400">Permanently delete your host profile, itineraries, and data</p>
               </div>
             </div>
             <span className="text-xs font-bold text-rose-500">Delete &gt;</span>
@@ -387,7 +387,7 @@ export default function GuideProfilePage() {
             <div className="text-center space-y-2">
               <h3 className="font-black text-lg text-neutral-900 font-sans">Delete Host Account Permanently?</h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
-                This action is irreversible. Your host verification status, public listings, itinerary records, and guide profile will be permanently deleted from The Locals.
+                This action is irreversible. Your host verification status, public listings, itinerary records, and host profile will be permanently deleted from The Locals.
               </p>
             </div>
 

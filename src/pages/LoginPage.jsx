@@ -416,7 +416,7 @@ export default function LoginPage() {
           </Link>
 
           <div className="px-5 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-[11px] font-bold tracking-widest text-white/90 uppercase shadow-md">
-            {isGuide ? 'GUIDE PORTAL' : 'TRAVELLER PORTAL'}
+            {isGuide ? 'HOST PORTAL' : 'TRAVELLER PORTAL'}
           </div>
 
           {/* Spacer to keep pill perfectly centered */}
@@ -441,11 +441,11 @@ export default function LoginPage() {
             </div>
 
             <h2 className="text-2xl font-bold tracking-tight text-white font-sans">
-              {isGuide ? 'Guide Sign In' : 'Traveller Sign In'}
+              {isGuide ? 'Host Sign In' : 'Traveller Sign In'}
             </h2>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed">
               {isGuide 
-                ? 'Welcome back! Sign in to host expeditions' 
+                ? 'Welcome back! Sign in to host experiences' 
                 : 'Welcome back! Sign in to continue your adventure'}
             </p>
           </div>
@@ -468,7 +468,7 @@ export default function LoginPage() {
                 isGuide ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-400 hover:text-white'
               }`}
             >
-              Guide & Host
+              Host
             </button>
           </div>
 
@@ -800,7 +800,7 @@ export default function LoginPage() {
                   <div className="space-y-2 pt-2 border-t border-white/10">
                     <div>
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/70 mb-1">
-                        Years of Guiding Experience
+                        Years of Hosting Experience
                       </label>
                       <input
                         type="number"
@@ -819,7 +819,7 @@ export default function LoginPage() {
                         rows="2"
                         value={complBio}
                         onChange={(e) => setComplBio(e.target.value)}
-                        placeholder="Tell explorers about your roots and the trails you guide..."
+                        placeholder="Tell explorers about your roots and the experiences you host..."
                         className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white text-xs placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400"
                       />
                     </div>

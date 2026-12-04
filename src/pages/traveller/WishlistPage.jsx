@@ -62,7 +62,7 @@ export default function WishlistPage() {
             Saved Wishlist
           </h1>
           <p className="text-xs text-neutral-500 mt-1">
-            Expeditions and local journeys you've saved for your future Himalayan trips
+            Experiences and local journeys you've saved for your future Himalayan trips
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export default function WishlistPage() {
           <div className="p-8 text-center bg-white rounded-3xl border border-neutral-200 max-w-md mx-auto space-y-3 my-8">
             <Heart className="w-10 h-10 text-neutral-400 mx-auto" />
             <h3 className="font-bold text-base text-neutral-800">Sign in to view your wishlist</h3>
-            <p className="text-xs text-neutral-500">Save scenic expeditions and view them across all your devices.</p>
+            <p className="text-xs text-neutral-500">Save scenic experiences and view them across all your devices.</p>
             <Link to="/login?role=traveller" className="inline-block px-5 py-2.5 rounded-xl bg-traveller-forestDark text-white text-xs font-bold uppercase tracking-wider">
               Sign In
             </Link>
@@ -88,10 +88,10 @@ export default function WishlistPage() {
             </div>
             <h3 className="font-bold text-base text-neutral-800">Your Wishlist is Empty</h3>
             <p className="text-xs text-neutral-500">
-              Explore hidden Himalayan valleys and click the heart icon on any expedition to save it here.
+              Explore hidden Himalayan valleys and click the heart icon on any experience to save it here.
             </p>
             <Link to="/explore" className="inline-block px-4 py-2 rounded-xl bg-traveller-forestDark text-white text-xs font-bold">
-              Explore Expeditions
+              Explore Experiences
             </Link>
           </div>
         ) : (

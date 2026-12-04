@@ -103,7 +103,7 @@ export default function GuideDashboardPage() {
     }
   };
 
-  const guideName = userProfile?.name || currentUser?.displayName || currentUser?.email || 'Local Guide';
+  const guideName = userProfile?.name || currentUser?.displayName || currentUser?.email || 'Local Host';
   const initial = guideName.charAt(0).toUpperCase();
 
   return (
@@ -130,7 +130,7 @@ export default function GuideDashboardPage() {
           </div>
         )}
 
-        {/* Welcome Banner with Guide Expedition Background */}
+        {/* Welcome Banner with Guide Experience Background */}
         <div 
           className="rounded-3xl p-6 sm:p-8 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative overflow-hidden bg-neutral-900 border border-white/10"
           style={{
@@ -330,7 +330,7 @@ export default function GuideDashboardPage() {
         <section className="bg-white rounded-2xl border border-neutral-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs">
           <div className="space-y-1 text-center sm:text-left">
             <h3 className="font-bold text-base text-neutral-900">
-              Manage Your Expeditions &amp; Itineraries
+              Manage Your Experiences &amp; Itineraries
             </h3>
             <p className="text-xs text-neutral-500">
               Check your approved trails, resubmit requested adjustments, or add new routes.

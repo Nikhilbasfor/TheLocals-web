@@ -17,7 +17,7 @@ export default function RouteMapSection({ routePins = [] }) {
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-base text-neutral-900 flex items-center gap-2">
           <Navigation className="w-4 h-4 text-traveller-mint" />
-          Expedition Route & Waypoints
+          Experience Route & Waypoints
         </h3>
         <span className="text-xs text-neutral-400 font-medium">
           {routePins.length} {routePins.length === 1 ? 'Pin' : 'Pins'}

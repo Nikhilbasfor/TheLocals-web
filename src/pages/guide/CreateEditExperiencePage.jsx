@@ -122,30 +122,23 @@ export default function CreateEditExperiencePage() {
   const [days, setDays] = useState([
     {
       dayNumber: 1,
-      dayTitle: 'Arrival & Expedition Briefing',
-      dayDescription: 'Arrive at the base location, meet your local host, settle into authentic lodging, and review trail briefing over local herbal tea.',
+      dayTitle: 'Arrival & Experience Briefing',
+      dayDescription: 'Arrive at the base location, meet your local host, settle into authentic lodging, and review the experience plan over local tea.',
       accommodation: 'Local Homestay / Eco Lodge',
       accommodationMapsUrl: '',
       overnightStay: '',
       mealsIncluded: ['Dinner'],
       transportInfo: 'Pickup from base hub',
-      activities: [
-        {
-          time: '02:00 PM',
-          activityTitle: 'Welcome, Orientation & Route Walkthrough',
-          location: 'Base Camp / Homestay',
-          description: 'Meet your local host, inspect trekking gear, enjoy local herbal tea, and review safety guidelines.'
-        }
-      ]
+      activities: []
     }
   ]);
 
   // Inclusions, Exclusions & Things to Carry
   const [inclusions, setInclusions] = useState([
-    'Certified local host and safety guides',
-    'All accommodations (homestays / alpine tents)',
-    'Nutritious local traditional meals & trail tea',
-    'Inner Line Permits and entry forest passes'
+    'Verified local host and support team',
+    'All accommodations (homestays / local stays)',
+    'Nutritious local traditional meals & refreshments',
+    'Local permits and entry passes'
   ]);
   const [newInclusion, setNewInclusion] = useState('');
 
@@ -361,20 +354,14 @@ export default function CreateEditExperiencePage() {
       ...prev,
       {
         dayNumber: nextNum,
-        dayTitle: `Expedition Day ${nextNum}`,
-        accommodation: 'Homestay / Alpine Tents',
+        dayTitle: `Experience Day ${nextNum}`,
+        dayDescription: '',
+        accommodation: 'Local Homestay / Stay',
         accommodationMapsUrl: '',
         overnightStay: '',
         mealsIncluded: ['Breakfast', 'Dinner'],
         transportInfo: '',
-        activities: [
-          {
-            time: '08:00 AM',
-            activityTitle: 'Morning Exploration',
-            location: 'Trail Path',
-            description: 'Begin daily hike, cultural immersion or sightseeing with local guide.'
-          }
-        ]
+        activities: []
       }
     ]);
     if (Number(durationDays) < nextNum) {
@@ -628,10 +615,10 @@ export default function CreateEditExperiencePage() {
       return;
     }
 
-    const hasDaysFilled = days.some(d => d.dayTitle?.trim() || (d.activities && d.activities.some(a => a.activityTitle?.trim())));
+    const hasDaysFilled = days.some(d => d.dayTitle?.trim() || d.dayDescription?.trim());
 
     if (!hasDaysFilled) {
-      alert("Please fill in the Day-by-Day schedule details (Day title and routine activities) so travellers can review the expedition plan.");
+      alert("Please fill in the Day-by-Day details (Day title and description) so travellers can review the experience plan.");
       return;
     }
 
@@ -785,7 +772,7 @@ export default function CreateEditExperiencePage() {
             <div>
               <h4 className="text-sm font-bold">Admin Verification Required for Edits</h4>
               <p className="text-xs text-amber-800 mt-1 leading-relaxed">
-                When you save your changes, this itinerary will be sent directly to the admin for verification. Once the admin reviews and approves the changes, your updated itinerary will be shown as live and approved on your guide portal.
+                When you save your changes, this itinerary will be sent directly to the admin for verification. Once the admin reviews and approves the changes, your updated itinerary will be shown as live and approved on your host portal.
               </p>
             </div>
           </div>
@@ -793,7 +780,7 @@ export default function CreateEditExperiencePage() {
 
         <form onSubmit={handleSaveExperience} className="space-y-8">
           
-          {/* Section 1: Basic Expedition Details */}
+          {/* Section 1: Basic Experience Details */}
           <div className="bg-white rounded-3xl border border-neutral-200 p-6 sm:p-8 space-y-5 shadow-xs">
             <h3 className="font-bold text-base text-neutral-900 flex items-center gap-2">
               <Layers className="w-5 h-5 text-guide-navy" />
@@ -802,7 +789,7 @@ export default function CreateEditExperiencePage() {
 
             <div>
               <label className="block text-xs font-bold uppercase text-neutral-500 mb-1">
-                Expedition Title *
+                Experience Title *
               </label>
               <input
                 type="text"
@@ -823,7 +810,7 @@ export default function CreateEditExperiencePage() {
                 required
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe the journey highlights, cultural immersion, scenery, and what makes this expedition unforgettable..."
+                placeholder="Describe the journey highlights, cultural immersion, scenery, and what makes this experience unforgettable..."
                 className="w-full p-3 rounded-xl border border-neutral-200 text-xs text-neutral-700 focus:ring-2 focus:ring-guide-cyan focus:outline-none"
               />
             </div>
@@ -1253,17 +1240,17 @@ export default function CreateEditExperiencePage() {
                       </div>
                     </div>
 
-                    {/* Day Overview Description (The Doing) */}
+                    {/* Day Overview Description */}
                     <div>
                       <label className="block text-[11px] font-bold uppercase text-neutral-500 mb-1">
-                        Day {day.dayNumber || dayIdx + 1} Overview & The Doing (Description) *
+                        Day {day.dayNumber || dayIdx + 1} Description *
                       </label>
                       <textarea
-                        rows={2}
+                        rows={4}
                         value={day.dayDescription || ''}
                         onChange={(e) => updateDayField(dayIdx, 'dayDescription', e.target.value)}
-                        placeholder={`Describe what travellers will do on Day ${day.dayNumber || dayIdx + 1} (e.g. scenic ridge hike, alpine lake picnic, and evening storytelling around local hearth)...`}
-                        className="w-full px-3 py-2 rounded-xl border border-neutral-200 text-xs text-neutral-800 bg-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-guide-primary font-sans"
+                        placeholder={`Describe what travellers will experience on Day ${day.dayNumber || dayIdx + 1} (e.g. morning welcome, local cultural immersion, hidden spots, meals, and evening conversations)...`}
+                        className="w-full px-3 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-800 bg-white placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-guide-primary font-sans leading-relaxed"
                       />
                     </div>
 
@@ -1344,110 +1331,6 @@ export default function CreateEditExperiencePage() {
                       </div>
                     </div>
 
-                    {/* Activities Timeline Inside Day */}
-                    <div className="pt-3 border-t border-neutral-200/70 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-neutral-800 flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-guide-navy" />
-                          Activity Timeline ({day.activities?.length || 0})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => addActivityToDay(dayIdx)}
-                          className="px-3 py-1 rounded-lg bg-white border border-neutral-300 hover:bg-neutral-100 text-guide-navy text-xs font-bold flex items-center gap-1 transition-colors"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Add Activity</span>
-                        </button>
-                      </div>
-
-                      {(!day.activities || day.activities.length === 0) ? (
-                        <p className="text-[11px] text-neutral-400 italic bg-white p-3 rounded-xl border border-neutral-200">
-                          No activities added for this day yet. Click "Add Activity" above.
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          {day.activities.map((act, actIdx) => (
-                            <div key={actIdx} className="p-3.5 rounded-xl bg-white border border-neutral-200 space-y-2.5 shadow-2xs">
-                              {/* Slide & Reorder Bar */}
-                              <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-800">
-                                    Activity #{actIdx + 1}
-                                  </span>
-                                  <div className="flex items-center gap-1 bg-neutral-50 border border-neutral-200 p-0.5 rounded-lg">
-                                    <button
-                                      type="button"
-                                      disabled={actIdx === 0}
-                                      onClick={() => moveActivity(dayIdx, actIdx, actIdx - 1)}
-                                      className="px-1.5 py-0.5 rounded text-neutral-700 hover:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-0.5 text-[10px] font-bold"
-                                      title="Slide Activity Up"
-                                    >
-                                      <ArrowUp className="w-3 h-3" />
-                                      <span>Up</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={actIdx === day.activities.length - 1}
-                                      onClick={() => moveActivity(dayIdx, actIdx, actIdx + 1)}
-                                      className="px-1.5 py-0.5 rounded text-neutral-700 hover:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex items-center gap-0.5 text-[10px] font-bold"
-                                      title="Slide Activity Down"
-                                    >
-                                      <ArrowDown className="w-3 h-3" />
-                                      <span>Down</span>
-                                    </button>
-                                  </div>
-                                </div>
-
-                                <button
-                                  type="button"
-                                  onClick={() => removeActivityFromDay(dayIdx, actIdx)}
-                                  className="p-1 text-neutral-400 hover:text-rose-500 rounded transition-colors"
-                                  title="Remove Activity"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={act.time}
-                                  onChange={(e) => updateActivityField(dayIdx, actIdx, 'time', e.target.value)}
-                                  placeholder="Time (e.g. 08:30 AM)"
-                                  className="w-28 px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs font-bold text-neutral-700 bg-neutral-50"
-                                />
-                                <input
-                                  type="text"
-                                  value={act.activityTitle}
-                                  onChange={(e) => updateActivityField(dayIdx, actIdx, 'activityTitle', e.target.value)}
-                                  placeholder="Activity Title (e.g. Guided Nature Trail to Dzukou Lily Ridge)"
-                                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs font-bold text-neutral-800"
-                                />
-                              </div>
-
-                              <div className="space-y-2">
-                                <input
-                                  type="text"
-                                  value={act.location || ''}
-                                  onChange={(e) => updateActivityField(dayIdx, actIdx, 'location', e.target.value)}
-                                  placeholder="Location / Spot (e.g. Jakhama Trailhead)"
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs text-neutral-600 bg-white"
-                                />
-                                <textarea
-                                  rows={2}
-                                  value={act.description || ''}
-                                  onChange={(e) => updateActivityField(dayIdx, actIdx, 'description', e.target.value)}
-                                  placeholder="Describe the activity, key instructions, or what travellers will experience..."
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-neutral-200 text-xs text-neutral-800 bg-white placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-guide-primary font-sans"
-                                />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
                   </div>
                 ))}
               </div>
@@ -1492,7 +1375,7 @@ export default function CreateEditExperiencePage() {
                       value={newInclusion}
                       onChange={(e) => setNewInclusion(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddInclusion(); } }}
-                      placeholder="Add included item (e.g. Certified local guide, tent accommodation)..."
+                      placeholder="Add included item (e.g. Certified local host, tent accommodation)..."
                       className="flex-1 px-3 py-1.5 rounded-xl border border-neutral-200 text-xs bg-white"
                     />
                     <button
@@ -1772,11 +1655,11 @@ export default function CreateEditExperiencePage() {
               <button
                 type="button"
                 onClick={() => setCancellationPolicy(
-                  "Expedition Cancellation & Safety Terms:\n1. Full refund available if cancelled up to 14 days before the trek start date. A 10% administrative charge applies.\n2. 50% refund for cancellations between 7 and 13 days prior to departure.\n3. No refund for cancellations within 7 days of the expedition start date due to advance permits, high-altitude rations, and mule bookings.\n4. Travellers are advised to possess adequate personal travel insurance covering emergency high-altitude evacuation.\n5. The host and lead guide reserve the right to alter itineraries or decline continuation for guests showing acute altitude sickness or violating eco-regulations."
+                  "Experience Cancellation & Safety Terms:\n1. Full refund available if cancelled up to 14 days before the experience start date. A 10% administrative charge applies.\n2. 50% refund for cancellations between 7 and 13 days prior to departure.\n3. No refund for cancellations within 7 days of the experience start date due to advance permits, high-altitude rations, and mule bookings.\n4. Travellers are advised to possess adequate personal travel insurance covering emergency high-altitude evacuation.\n5. The host reserve the right to alter itineraries or decline continuation for guests showing acute altitude sickness or violating eco-regulations."
                 )}
                 className="px-2.5 py-1 rounded-lg bg-neutral-100 hover:bg-neutral-200 text-neutral-700 text-[11px] font-semibold transition-colors"
               >
-                Strict (High-Altitude Trek)
+                Strict (Multi-Day Experience)
               </button>
               <button
                 type="button"
@@ -1802,7 +1685,7 @@ export default function CreateEditExperiencePage() {
           <div className="bg-white rounded-3xl border border-neutral-200/90 p-6 sm:p-8 space-y-6 shadow-xs">
             <div className="border-b border-neutral-100 pb-3">
               <span className="text-[10px] font-bold text-guide-navy uppercase tracking-wider block">
-                EXPEDITION DEPARTURES & CALENDAR
+                EXPERIENCE DEPARTURES & CALENDAR
               </span>
               <h3 className="text-base sm:text-lg font-bold text-neutral-900 font-sans flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-guide-primary" />
@@ -1861,7 +1744,7 @@ export default function CreateEditExperiencePage() {
                   )}
                 </div>
                 <p className="text-[11px] text-neutral-500 leading-relaxed">
-                  For scheduled group treks and fixed departures. Define multiple specific departure dates/batches for travellers to join.
+                  For scheduled group experiences and fixed departures. Define multiple specific departure dates/batches for travellers to join.
                 </p>
               </button>
             </div>
@@ -1876,7 +1759,7 @@ export default function CreateEditExperiencePage() {
                       Add Fixed Departure Dates & Batches
                     </h4>
                     <p className="text-[11px] text-sky-800">
-                      Add multiple departure dates for this expedition. Travellers will only be able to book these specific dates.
+                      Add multiple departure dates for this experience. Travellers will only be able to book these specific dates.
                     </p>
                   </div>
                   <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-white text-sky-900 border border-sky-200 self-start sm:self-auto shadow-2xs">
@@ -1991,7 +1874,7 @@ export default function CreateEditExperiencePage() {
                       Block Specific Unavailable Dates
                     </h4>
                     <p className="text-[11px] text-neutral-500 mt-0.5">
-                      Block dates when you are already booked offline, busy, or on private expeditions.
+                      Block dates when you are already booked offline, busy, or on private experiences.
                     </p>
                   </div>
 

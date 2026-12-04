@@ -184,7 +184,7 @@ export default function ReviewSection({ experienceId, currentRating = 5.0, curre
         </form>
       ) : (
         <div className="p-4 rounded-xl bg-neutral-100 text-center text-xs text-neutral-500">
-          Sign in to leave a review for this expedition.
+          Sign in to leave a review for this experience.
         </div>
       )}
     </div>

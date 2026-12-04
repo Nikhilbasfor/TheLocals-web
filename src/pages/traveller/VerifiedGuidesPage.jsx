@@ -325,7 +325,7 @@ export default function VerifiedGuidesPage() {
                                 to={`/guide-profile/${guide.uid}`}
                                 className="w-full py-2.5 px-3 rounded-xl bg-neutral-50 hover:bg-guide-skyBlue text-neutral-700 hover:text-guide-navy text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                               >
-                                <span>View Guide Profile & Itineraries</span>
+                                <span>View Host Profile & Itineraries</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </Link>
                             </div>

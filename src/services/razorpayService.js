@@ -6,6 +6,28 @@
  * STEP 3: Upon success, sends { razorpay_order_id, razorpay_payment_id, razorpay_signature }
  *         to backend POST /api/verify-payment for HMAC-SHA256 signature verification.
  */
+// Lazy-load Razorpay SDK only when user initiates checkout (never blocks initial page load)
+const loadRazorpaySdk = () => {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true));
+      existing.addEventListener('error', () => reject(new Error("Razorpay checkout is temporarily unreachable. Please try again.")));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => reject(new Error("Razorpay checkout is temporarily unreachable. Please check your internet and try again."));
+    document.body.appendChild(script);
+  });
+};
+
 export const razorpayService = {
   openCheckout: async ({
     amount,
@@ -18,6 +40,13 @@ export const razorpayService = {
     onError
   }) => {
     const key = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TyqMoxIbm8b5P3';
+
+    try {
+      await loadRazorpaySdk();
+    } catch (sdkErr) {
+      if (onError) onError(sdkErr);
+      return;
+    }
 
     if (!window.Razorpay) {
       if (onError) onError(new Error("Razorpay SDK not loaded. Please check your internet connection."));
@@ -51,7 +80,7 @@ export const razorpayService = {
         amount: orderData.amount || amountInPaise,
         currency: orderData.currency || "INR",
         name: "THE LOCALS",
-        description: `Expedition Booking - ${experienceTitle}`,
+        description: `Experience Booking - ${experienceTitle}`,
         image: "/app_logo.png",
         order_id: orderId,
         prefill: {

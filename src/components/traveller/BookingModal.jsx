@@ -175,7 +175,7 @@ export default function BookingModal({ experience, onClose }) {
         <div className="px-6 py-4 bg-traveller-forestDark text-white flex items-center justify-between">
           <div>
             <span className="text-[10px] font-bold tracking-widest text-emerald-300 uppercase">
-              CONFIRM EXPEDITION
+              CONFIRM EXPERIENCE
             </span>
             <h3 className="font-bold text-base sm:text-lg truncate max-w-xs sm:max-w-md font-sans">
               {experience.title}
@@ -256,7 +256,7 @@ export default function BookingModal({ experience, onClose }) {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-neutral-600">
-                  {isFixedDeparture ? 'Select Fixed Departure Batch *' : 'Expedition Start Date *'}
+                  {isFixedDeparture ? 'Select Fixed Departure Batch *' : 'Experience Start Date *'}
                 </label>
                 {isFixedDeparture && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">

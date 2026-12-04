@@ -107,7 +107,7 @@ export default function GuideBookingsPage() {
             <CalendarCheck className="w-10 h-10 text-neutral-400 mx-auto" />
             <h3 className="font-bold text-base text-neutral-800">No Reservations Found</h3>
             <p className="text-xs text-neutral-500">
-              When travellers book your expeditions, their contact info and details will appear here.
+              When travellers book your experiences, their contact info and details will appear here.
             </p>
           </div>
         ) : (
@@ -119,7 +119,7 @@ export default function GuideBookingsPage() {
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-neutral-100 gap-2">
                   <div>
-                    <span className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase block">Expedition</span>
+                    <span className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase block">Experience</span>
                     <h3 className="font-bold text-base text-neutral-900 font-sans">{b.experienceTitle}</h3>
                   </div>
 

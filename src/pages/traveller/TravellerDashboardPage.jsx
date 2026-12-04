@@ -102,7 +102,7 @@ export default function TravellerDashboardPage() {
 
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-traveller-mint/15 border border-traveller-mint/40 text-traveller-mint text-xs font-bold shrink-0">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Expedition Hub</span>
+              <span>Experience Hub</span>
             </div>
           </div>
         </div>
@@ -113,12 +113,12 @@ export default function TravellerDashboardPage() {
           <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg border border-neutral-200/60 h-48 sm:h-56 bg-neutral-900 group">
             <img
               src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80"
-              alt="Himalayan Expedition"
+              alt="Local Experience"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex flex-col justify-end p-5 sm:p-7">
               <span className="text-[11px] font-extrabold tracking-widest text-emerald-300 uppercase mb-1 drop-shadow-sm">
-                HANDCRAFTED LOCAL EXPEDITIONS
+                HANDCRAFTED LOCAL EXPERIENCES
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight drop-shadow-sm font-sans">
                 Authentic High-Altitude Trails &amp; Heritage Walks
@@ -146,7 +146,7 @@ export default function TravellerDashboardPage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="font-bold text-xs sm:text-sm text-neutral-900 truncate">Explore Trips</h4>
-                  <p className="text-[11px] text-neutral-500 truncate">Find local guides</p>
+                  <p className="text-[11px] text-neutral-500 truncate">Find local hosts</p>
                 </div>
               </Link>
 
@@ -255,7 +255,7 @@ export default function TravellerDashboardPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm sm:text-base text-neutral-900">
-                    No upcoming expeditions booked yet
+                    No upcoming experiences booked yet
                   </h4>
                   <p className="text-xs text-neutral-500 mt-1 max-w-md mx-auto">
                     Explore multi-day itineraries crafted by verified local experts and secure your mountain spot.
@@ -292,7 +292,7 @@ export default function TravellerDashboardPage() {
             {loadingExp ? (
               <div className="py-12 text-center space-y-2">
                 <Loader2 className="w-6 h-6 animate-spin text-traveller-forestDark mx-auto" />
-                <p className="text-xs text-neutral-500 font-medium">Loading featured expeditions...</p>
+                <p className="text-xs text-neutral-500 font-medium">Loading featured experiences...</p>
               </div>
             ) : featuredItineraries.length === 0 ? (
               <div className="bg-white p-6 rounded-2xl border border-neutral-200 text-center text-xs text-neutral-500">
@@ -353,7 +353,7 @@ export default function TravellerDashboardPage() {
               <Lightbulb className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-xs sm:text-sm text-[#1E40AF]">Your Expedition Trip</h4>
+              <h4 className="font-bold text-xs sm:text-sm text-[#1E40AF]">Your Experience Booking</h4>
               <p className="text-[11px] sm:text-xs text-[#1E3A8A] mt-0.5 leading-relaxed">
                 Always carry waterproof layers, thermal gear, and stay hydrated at altitudes above 2,500m.
               </p>

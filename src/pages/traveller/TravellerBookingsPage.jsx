@@ -165,7 +165,7 @@ export default function TravellerBookingsPage() {
           <div className="p-8 text-center bg-white rounded-3xl border border-neutral-200 max-w-md mx-auto space-y-3 my-8">
             <Ticket className="w-10 h-10 text-neutral-400 mx-auto" />
             <h3 className="font-bold text-base text-neutral-800">Sign in to view your bookings</h3>
-            <p className="text-xs text-neutral-500">Log in to view upcoming expeditions, dates, and payments.</p>
+            <p className="text-xs text-neutral-500">Log in to view upcoming experiences, dates, and payments.</p>
             <Link to="/login?role=traveller" className="inline-block px-5 py-2.5 rounded-xl bg-traveller-forestDark text-white text-xs font-bold uppercase tracking-wider">
               Sign In
             </Link>
@@ -180,7 +180,7 @@ export default function TravellerBookingsPage() {
             </h3>
             <p className="text-xs text-neutral-500 max-w-xs mx-auto">
               {activeTab === 'all' 
-                ? "You haven't reserved any expeditions yet. Explore journeys and start planning!" 
+                ? "You haven't reserved any experiences yet. Explore journeys and start planning!" 
                 : `No ${activeTab} reservations found in your account.`}
             </p>
             <Link to="/explore" className="inline-block mt-2 px-5 py-2.5 rounded-xl bg-traveller-forestDark text-white text-xs font-bold hover:bg-black transition-colors">

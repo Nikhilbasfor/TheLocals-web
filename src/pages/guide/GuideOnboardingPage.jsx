@@ -231,7 +231,7 @@ export default function GuideOnboardingPage() {
         const data = snap.data();
         const isApproved = data.verified === true || data.isVerified === true;
         if (isApproved) {
-          setStatusMessage({ type: 'success', text: 'Congratulations! Your guide profile has been approved! Redirecting to host dashboard...' });
+          setStatusMessage({ type: 'success', text: 'Congratulations! Your host profile has been approved! Redirecting to host dashboard...' });
           setTimeout(() => {
             navigate('/guide/dashboard');
           }, 1500);
@@ -261,12 +261,12 @@ export default function GuideOnboardingPage() {
             HOST VERIFICATION PORTAL
           </span>
           <h1 className="text-2xl sm:text-3xl font-black font-sans text-neutral-900">
-            {currentStep === 4 ? 'KYC Verification Status' : 'Guide KYC & Specialization'}
+            {currentStep === 4 ? 'KYC Verification Status' : 'Host KYC & Specialization'}
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 max-w-md mx-auto">
             {currentStep === 4 
               ? 'Your account is under community safety review before host features unlock.'
-              : 'Add your guiding specialties and upload your identity documents to get verified.'}
+              : 'Add your hosting specialties and upload your identity documents to get verified.'}
           </p>
         </div>
 
@@ -461,7 +461,7 @@ export default function GuideOnboardingPage() {
                   }`}
                 >
                   <span className="text-xs font-bold block text-neutral-900">Individual Host</span>
-                  <span className="text-[10px] text-neutral-500 block mt-0.5">Independent certified local guide</span>
+                  <span className="text-[10px] text-neutral-500 block mt-0.5">Independent certified local host</span>
                 </button>
                 <button
                   type="button"
@@ -480,7 +480,7 @@ export default function GuideOnboardingPage() {
 
             <div>
               <label className="block text-xs font-bold uppercase text-neutral-600 mb-1">
-                Guiding Experience (Years) *
+                Hosting Experience (Years) *
               </label>
               <input
                 type="number"
@@ -497,7 +497,7 @@ export default function GuideOnboardingPage() {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-bold uppercase text-neutral-600 mb-1">
-                  Guiding Specialties (Select from list) *
+                  Hosting Specialties (Select from list) *
                 </label>
                 <p className="text-[11px] text-neutral-500 mb-2">
                   Choose the unique experiences you host and lead travelers through:
@@ -507,7 +507,7 @@ export default function GuideOnboardingPage() {
                   onChange={handleAddSpecialtyFromDropdown}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-sm font-medium focus:ring-2 focus:ring-guide-cyan focus:outline-none bg-white text-neutral-800"
                 >
-                  <option value="">-- Choose a Guiding Specialty to Add --</option>
+                  <option value="">-- Choose a Hosting Specialty to Add --</option>
                   {EXPERIENCE_SPECIALTIES.map((spec) => (
                     <option key={spec} value={spec} disabled={specialties.includes(spec)}>
                       {spec} {specialties.includes(spec) ? '(Added)' : ''}
@@ -580,7 +580,7 @@ export default function GuideOnboardingPage() {
                 rows="3"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Tell travelers about your roots, community knowledge, and the local trails you guide..."
+                placeholder="Tell travelers about your roots, community knowledge, and the local experiences you host..."
                 className="w-full px-3.5 py-2 rounded-xl border border-neutral-200 text-xs sm:text-sm focus:ring-2 focus:ring-guide-cyan focus:outline-none"
               />
             </div>
@@ -599,7 +599,7 @@ export default function GuideOnboardingPage() {
                     return;
                   }
                   if (specialties.length === 0) {
-                    setError("Please select or add at least one guiding specialty.");
+                    setError("Please select or add at least one hosting specialty.");
                     return;
                   }
                   setCurrentStep(2);
@@ -721,7 +721,7 @@ export default function GuideOnboardingPage() {
                 <p className="font-semibold text-neutral-800 text-sm">{city ? `${city}, ` : ''}{state}, {country}</p>
               </div>
               <div className="space-y-1">
-                <span className="text-neutral-400 uppercase font-bold">Guiding Experience:</span>
+                <span className="text-neutral-400 uppercase font-bold">Hosting Experience:</span>
                 <p className="font-semibold text-neutral-800 text-sm">{experienceYears} Years</p>
               </div>
               <div className="space-y-1">
@@ -731,7 +731,7 @@ export default function GuideOnboardingPage() {
             </div>
 
             <div className="space-y-1">
-              <span className="text-neutral-400 uppercase font-bold text-xs">Guiding Specialties:</span>
+              <span className="text-neutral-400 uppercase font-bold text-xs">Hosting Specialties:</span>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {specialties.map((s) => (
                   <span key={s} className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-semibold">
@@ -793,7 +793,7 @@ export default function GuideOnboardingPage() {
                 Documents Under Review
               </h2>
               <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed max-w-md mx-auto">
-                Thank you, <strong>{fullName}</strong>! Your guide onboarding details and government ID documents have been submitted to our community safety team.
+                Thank you, <strong>{fullName}</strong>! Your host onboarding details and government ID documents have been submitted to our community safety team.
               </p>
             </div>
 

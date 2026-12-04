@@ -80,7 +80,7 @@ export default function NotificationBell() {
                 >
                   <div className="flex items-center justify-between">
                     <h5 className="font-bold text-xs text-neutral-900 truncate pr-2">
-                      {notif.title || 'Expedition Notice'}
+                      {notif.title || 'Experience Notice'}
                     </h5>
                     <span className="text-[10px] text-neutral-400 flex items-center gap-1 flex-shrink-0">
                       <Clock className="w-3 h-3" />

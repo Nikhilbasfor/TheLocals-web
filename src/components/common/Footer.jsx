@@ -43,7 +43,7 @@ export default function Footer() {
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">Contact Us</h4>
             <div className="space-y-2 text-sm text-neutral-600">
               <p className="text-xs text-neutral-500 leading-relaxed">
-                Have questions or need custom expedition planning? Email our support team:
+                Have questions or need custom experience planning? Email our support team:
               </p>
               <a 
                 href="mailto:support@thelocals.in" 

@@ -49,14 +49,14 @@ export default function GuidePublicProfilePage() {
           const first = expData[0];
           guideData = {
             uid: guideId,
-            name: first.guideName || 'Local Guide',
+            name: first.guideName || 'Local Host',
             profilePicUrl: first.guideImage || '',
             state: first.state || 'Himalayas',
             city: first.city || '',
             rating: first.guideRating || 5.0,
             experienceYears: first.guideExperienceYears || 2,
             verified: true,
-            bio: `Verified local guide for ${first.title} and authentic Himalayan expeditions.`
+            bio: `Verified local host for ${first.title} and authentic Himalayan experiences.`
           };
         }
 
@@ -163,11 +163,11 @@ export default function GuidePublicProfilePage() {
               {/* In-Platform Booking Call-to-Action (Direct Contact Hidden for Platform Integrity) */}
               <div className="flex items-center gap-2">
                 <a
-                  href="#hosted-expeditions"
+                  href="#hosted-experiences"
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B3B2C] text-white font-bold text-xs hover:bg-black transition-colors shadow-xs"
                 >
                   <Compass className="w-4 h-4 text-emerald-300" />
-                  <span>View Expeditions & Book</span>
+                  <span>View Experiences & Book</span>
                 </a>
               </div>
             </div>
@@ -178,7 +178,7 @@ export default function GuidePublicProfilePage() {
                 <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Experience</span>
                 <span className="text-sm font-bold text-neutral-800 flex items-center gap-1 mt-0.5">
                   <Award className="w-3.5 h-3.5 text-amber-500" />
-                  {guide.experienceYears || 2} Years Guiding
+                  {guide.experienceYears || 2} Years Hosting
                 </span>
               </div>
 
@@ -191,7 +191,7 @@ export default function GuidePublicProfilePage() {
               </div>
 
               <div className="p-3.5 rounded-2xl bg-neutral-50 border border-neutral-100">
-                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Expeditions</span>
+                <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block">Experiences</span>
                 <span className="text-sm font-bold text-neutral-800 flex items-center gap-1 mt-0.5">
                   <Layers className="w-3.5 h-3.5 text-sky-500" />
                   {experiences.length} Hosted
@@ -234,17 +234,17 @@ export default function GuidePublicProfilePage() {
           </div>
         </div>
 
-        {/* Hosted Expeditions Section */}
-        <div id="hosted-expeditions" className="space-y-4 scroll-mt-6">
+        {/* Hosted Experiences Section */}
+        <div id="hosted-experiences" className="space-y-4 scroll-mt-6">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-black font-sans text-neutral-900">
-              Expeditions Hosted by {guideName} ({experiences.length})
+              Experiences Hosted by {guideName} ({experiences.length})
             </h2>
           </div>
 
           {experiences.length === 0 ? (
             <div className="p-8 text-center bg-white rounded-2xl border border-neutral-200 text-xs text-neutral-500">
-              This host has not published active expeditions yet.
+              This host has not published active experiences yet.
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

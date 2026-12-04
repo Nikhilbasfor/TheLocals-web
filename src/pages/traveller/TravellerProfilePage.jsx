@@ -298,7 +298,7 @@ export default function TravellerProfilePage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-neutral-900">Host an Experience</h4>
-                  <p className="text-xs text-neutral-500">Become a local guide, publish trails & host expeditions</p>
+                  <p className="text-xs text-neutral-500">Become a local host, publish & host local experiences</p>
                 </div>
               </div>
               <span className="text-xs font-bold text-guide-navy">Switch &gt;</span>

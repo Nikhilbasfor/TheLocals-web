@@ -67,7 +67,7 @@ export default function ExperienceDetailPage() {
       document.title = `${experience.title} - ${experience.state || 'Himalayas'} | THE LOCALS`;
     }
     return () => {
-      document.title = 'THE LOCALS - Authentic Guided Himalayan Expeditions';
+      document.title = 'THE LOCALS - Authentic Guided Local Experiences';
     };
   }, [experience]);
 
@@ -101,7 +101,7 @@ export default function ExperienceDetailPage() {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: experience?.title || 'The Locals Expedition',
+        title: experience?.title || 'The Locals Experience',
         url: window.location.href,
       }).catch(() => {});
     } else {
@@ -114,7 +114,7 @@ export default function ExperienceDetailPage() {
     return (
       <div className="min-h-screen bg-neutral-bgLight flex items-center justify-center flex-col gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-traveller-forestDark" />
-        <p className="text-xs font-semibold text-neutral-500">Loading expedition details...</p>
+        <p className="text-xs font-semibold text-neutral-500">Loading experience details...</p>
       </div>
     );
   }
@@ -122,7 +122,7 @@ export default function ExperienceDetailPage() {
   if (!experience) {
     return (
       <div className="min-h-screen bg-neutral-bgLight flex items-center justify-center flex-col gap-4 p-6 text-center">
-        <h2 className="text-xl font-bold text-neutral-800">Expedition Not Found</h2>
+        <h2 className="text-xl font-bold text-neutral-800">Experience Not Found</h2>
         <p className="text-xs text-neutral-500">This itinerary may have been removed or is currently being updated by the host.</p>
         <Link to="/explore" className="px-4 py-2 rounded-xl bg-traveller-forestDark text-white text-xs font-bold">
           Back to Explore
@@ -165,7 +165,7 @@ export default function ExperienceDetailPage() {
             <button
               onClick={handleShare}
               className="p-2 rounded-full bg-white border border-neutral-200 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 transition-colors shadow-xs"
-              title="Share Expedition"
+              title="Share Experience"
             >
               <Share2 className="w-4 h-4" />
             </button>
@@ -262,7 +262,7 @@ export default function ExperienceDetailPage() {
               </div>
             </div>
 
-            {/* Guide Profile Card */}
+            {/* Host Profile Card */}
             <Link
               to={experience.guideId ? `/guide-profile/${experience.guideId}` : '#'}
               className="p-5 rounded-2xl bg-white border border-neutral-200/80 shadow-xs flex items-center justify-between hover:border-guide-primary/40 hover:shadow-md transition-all group"
@@ -279,14 +279,14 @@ export default function ExperienceDetailPage() {
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      Verified Local Guide
+                      Verified Local Host
                     </span>
                   </div>
                   <h3 className="font-extrabold text-base text-neutral-900 mt-0.5 group-hover:text-guide-primary transition-colors">
-                    Hosted by {experience.guideName || 'Native Himalayan Guide'}
+                    Hosted by {experience.guideName || 'Local Host'}
                   </h3>
                   <p className="text-xs text-neutral-500">
-                    {experience.guideExperienceYears ? `${experience.guideExperienceYears} years guiding experience` : 'Native valley resident & mountain lead'}
+                    {experience.guideExperienceYears ? `${experience.guideExperienceYears} years hosting experience` : 'Native valley resident & mountain lead'}
                   </p>
                 </div>
               </div>
@@ -328,7 +328,7 @@ export default function ExperienceDetailPage() {
               </div>
             )}
 
-            {/* Scheduled Fixed Departures Card (For Fixed Batch Expeditions) */}
+            {/* Scheduled Fixed Departures Card (For Fixed Batch Experiences) */}
             {experience.departureType === 'fixed' && experience.fixedDepartureDates?.length > 0 && (
               <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-50 via-indigo-50/30 to-white border border-sky-200/90 shadow-xs space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-100 pb-2.5">
@@ -341,7 +341,7 @@ export default function ExperienceDetailPage() {
                         Scheduled Fixed Departure Dates
                       </h4>
                       <p className="text-[11px] text-sky-700">
-                        This expedition departs on fixed scheduled batches. Choose your preferred batch to book.
+                        This experience departs on fixed scheduled batches. Choose your preferred batch to book.
                       </p>
                     </div>
                   </div>
@@ -382,7 +382,7 @@ export default function ExperienceDetailPage() {
             {/* Description / Story */}
             <div className="space-y-3 bg-white p-6 rounded-2xl border border-neutral-200/80 shadow-xs">
               <h3 className="font-bold text-lg text-neutral-900 font-sans">
-                About this Expedition
+                About this Experience
               </h3>
               <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
                 {experience.description || 'Join our unique and local experiences through scenic ridgelines, alpine meadows, and historic mountain hamlets.'}
@@ -404,7 +404,7 @@ export default function ExperienceDetailPage() {
                       {experience.pdfName || 'Complete Itinerary Brochure (PDF)'}
                     </h3>
                     <p className="text-xs text-neutral-300 max-w-xl leading-relaxed">
-                      All day-by-day itineraries, inclusions & exclusions, double/triple room sharing options, packing checklist, and local policies are detailed inside this official guide document.
+                      All day-by-day itineraries, inclusions & exclusions, double/triple room sharing options, packing checklist, and local policies are detailed inside this official host document.
                     </p>
                   </div>
                   <a
@@ -482,7 +482,7 @@ export default function ExperienceDetailPage() {
             {((experience.days && experience.days.length > 0) || (experience.itinerary && experience.itinerary.length > 0)) && (
               <div className="space-y-4">
                 <h3 className="font-bold text-lg text-neutral-900 font-sans">
-                  Day-by-Day Expedition Itinerary
+                  Day-by-Day Experience Itinerary
                 </h3>
                 <ItineraryTimeline 
                   days={experience.days} 
@@ -622,7 +622,7 @@ export default function ExperienceDetailPage() {
                 className="w-full py-3.5 rounded-xl bg-traveller-forestDark text-white font-bold text-sm uppercase tracking-wider hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>Book This Expedition</span>
+                <span>Book This Experience</span>
               </button>
 
               {experience.pdfUrl && (
@@ -638,7 +638,7 @@ export default function ExperienceDetailPage() {
               )}
 
               <p className="text-[11px] text-neutral-400 text-center leading-normal">
-                Direct booking with native guide. Free cancellation up to 7 days before trip date.
+                Direct booking with local host. Free cancellation up to 7 days before trip date.
               </p>
             </div>
           </div>

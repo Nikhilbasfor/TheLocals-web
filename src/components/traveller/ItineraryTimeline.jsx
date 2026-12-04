@@ -51,7 +51,7 @@ export default function ItineraryTimeline({ days = [], legacyItinerary = [] }) {
                       Day {dayNum}
                     </span>
                     <h4 className="font-bold text-neutral-900 text-sm sm:text-base">
-                      {day.dayTitle || `Expedition Day ${dayNum}`}
+                      {day.dayTitle || `Experience Day ${dayNum}`}
                     </h4>
                   </div>
                 </div>

@@ -291,7 +291,7 @@ export default function SignupPage() {
           </Link>
 
           <div className="px-5 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-[11px] font-bold tracking-widest text-white/90 uppercase shadow-md">
-            {isGuide ? 'GUIDE PORTAL' : 'TRAVELLER PORTAL'}
+            {isGuide ? 'HOST PORTAL' : 'TRAVELLER PORTAL'}
           </div>
 
           {/* Spacer to keep pill perfectly centered */}
@@ -316,7 +316,7 @@ export default function SignupPage() {
             </div>
 
             <h2 className="text-2xl font-bold tracking-tight text-white font-sans">
-              {isGuide ? 'Guide Sign Up' : 'Traveller Sign Up'}
+              {isGuide ? 'Host Sign Up' : 'Traveller Sign Up'}
             </h2>
             <p className="text-xs text-slate-400 mt-1 leading-relaxed">
               {isGuide 
@@ -343,7 +343,7 @@ export default function SignupPage() {
                 isGuide ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-400 hover:text-white'
               }`}
             >
-              Guide & Host
+              Host
             </button>
           </div>
 
@@ -572,7 +572,7 @@ export default function SignupPage() {
                           }`}
                         >
                           <span className="text-xs font-bold block text-white">Individual Host</span>
-                          <span className="text-[10px] text-white/60 block mt-0.5">Independent local guide</span>
+                          <span className="text-[10px] text-white/60 block mt-0.5">Independent local host</span>
                         </button>
                         <button
                           type="button"
@@ -719,7 +719,7 @@ export default function SignupPage() {
                     <div className="space-y-3 pt-2 border-t border-white/10">
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-white/80 mb-1">
-                          Years of Guiding Experience
+                          Years of Hosting Experience
                         </label>
                         <div className="relative">
                           <Award className="w-4 h-4 text-white/40 absolute left-3.5 top-3.5" />
@@ -742,7 +742,7 @@ export default function SignupPage() {
                           rows="2"
                           value={bio}
                           onChange={(e) => setBio(e.target.value)}
-                          placeholder="Tell explorers about your roots and the local trails you guide..."
+                          placeholder="Tell explorers about your roots and the local experiences you host..."
                           className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
                         />
                       </div>
@@ -764,7 +764,7 @@ export default function SignupPage() {
                         <span>Creating Profile...</span>
                       </>
                     ) : (
-                      <span>{isGuide ? 'Complete Guide Registration' : 'Complete Traveller Registration'}</span>
+                      <span>{isGuide ? 'Complete Host Registration' : 'Complete Traveller Registration'}</span>
                     )}
                   </button>
                 </form>
