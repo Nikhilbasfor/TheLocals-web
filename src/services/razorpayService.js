@@ -39,8 +39,6 @@ export const razorpayService = {
     onSuccess,
     onError
   }) => {
-    const key = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TyqMoxIbm8b5P3';
-
     try {
       await loadRazorpaySdk();
     } catch (sdkErr) {
@@ -66,13 +64,23 @@ export const razorpayService = {
         })
       });
 
-      if (!orderResponse.ok) {
-        const errorData = await orderResponse.json().catch(() => ({}));
-        throw new Error(errorData.error || `Failed to create order on server (${orderResponse.status})`);
+      const orderText = await orderResponse.text();
+      let orderData = {};
+      try {
+        orderData = JSON.parse(orderText);
+      } catch {
+        throw new Error(`Payment server returned an unexpected response (${orderResponse.status}). Please try again.`);
       }
 
-      const orderData = await orderResponse.json();
+      if (!orderResponse.ok || !orderData.order_id) {
+        throw new Error(orderData.error || `Failed to create order on server (${orderResponse.status})`);
+      }
+
       const orderId = orderData.order_id;
+      const key = orderData.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID;
+      if (!key) {
+        throw new Error('Razorpay Key ID is not configured.');
+      }
 
       // 2. FRONTEND CHECKOUT: Open Modal
       const options = {
